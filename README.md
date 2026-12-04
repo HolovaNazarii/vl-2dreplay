@@ -67,7 +67,8 @@ git clone --recurse-submodules https://github.com/HolovaNazarii/vl-2dreplay.git
 - `parser/` — [ValorantReplayParser](https://github.com/michel-giehl/ValorantReplayParser), читає файли `.vrf`;
 - `converter/` — програма на C#: перетворює реплеї на дані для перегляду;
 - `viewer/` — сторінка перегляду (HTML, CSS, JavaScript без збірки);
-- `web/` — сайт: той самий конвертер, скомпільований у WebAssembly. GitHub оновлює його після кожної зміни в `main`.
+- `web/` — сайт: той самий конвертер, скомпільований у WebAssembly. GitHub оновлює його після кожної зміни в `main`;
+- `web/names/` — необов'язковий сервер для Cloudflare Workers, через який сайт може шукати ніки в HenrikDev API.
 
 Новий випуск: надішли тег `v1.0.0`, і GitHub сам збере exe та додасть його в Releases.
 

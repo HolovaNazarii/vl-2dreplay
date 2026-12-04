@@ -3,6 +3,7 @@
 // Loaded after viewer.js and replaces the parts that read files from the data folder.
 
 const DEMOS = String.raw`%LOCALAPPDATA%\VALORANT\Saved\Demos`;
+const NAMES_URL = 'https://vrf-names.vl-2dreplay.workers.dev';   // web/names; empty = no lookup
 const queue = [];
 let worker = null, busy = null, fault = '';
 
@@ -32,6 +33,32 @@ openReplay = async (id) => {
   const text = await stored('replay', 'readonly', (s) => s.get(id));
   if (text) loadFromText(text);
 };
+
+// ---------- nicknames ----------
+const foundBefore = () => { try { return JSON.parse(store('vrf.found') || '{}'); } catch { return {}; } };
+function addNames(names) {
+  const all = { ...foundBefore(), ...names };
+  store('vrf.found', JSON.stringify(all));
+  vrfNames(all);
+}
+
+// Asks once, then looks up the players of every opened replay. null = no such account, not asked again.
+async function lookUpNames() {
+  if (!NAMES_URL || !S.data) return;
+  const known = { ...foundBefore(), ...nicknames() };
+  const ids = S.data.players.map((p) => p.subject).filter((id) => id && !(id in known)).slice(0, 12);
+  if (!ids.length) return;
+  if (!store('vrf.lookup')) {
+    store('vrf.lookup', confirm('Шукати ніки гравців автоматично? Для цього ID гравців із реплею надсилатимуться сторонньому сервісу HenrikDev. Сам реплей нікуди не надсилається.') ? 'yes' : 'no');
+  }
+  if (store('vrf.lookup') !== 'yes') return;
+  try {
+    const res = await fetch(NAMES_URL, { method: 'POST', body: JSON.stringify(ids) });
+    if (res.ok) addNames(await res.json());
+  } catch { /* offline: tried again with the next opened replay */ }
+}
+const showReplay = loadFromText;
+loadFromText = (text) => { showReplay(text); setTimeout(lookUpNames, 300); };   // the map is drawn before the question
 
 // ---------- converting ----------
 function next() {
@@ -81,9 +108,7 @@ readFile = async (file) => {
   const text = (await file.text()).replace(/^\uFEFF/, '');
   try {
     if (text.startsWith('vrfNames(')) {
-      const names = JSON.parse(text.slice(9, text.lastIndexOf(')')));
-      store('vrf.found', JSON.stringify(names));
-      vrfNames(names);
+      addNames(JSON.parse(text.slice(9, text.lastIndexOf(')'))));
     } else loadFromText(text);
     fault = '';
   } catch { fault = `${file.name} — це не реплей.`; }
@@ -108,5 +133,5 @@ h('div', '', $('canvasWrap')).id = 'webStatus';
 $('choose').onclick = () => pick.click();
 $('copyPath').onclick = async () => { await navigator.clipboard.writeText(DEMOS); $('copyPath').textContent = 'Скопійовано'; };
 
-try { vrfNames(JSON.parse(store('vrf.found') || '{}')); } catch { /* broken entry */ }
+vrfNames(foundBefore());
 refresh();
