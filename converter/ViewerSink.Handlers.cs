@@ -65,6 +65,7 @@ internal sealed partial class ViewerSink
             var player = Player(g.ActorNetGuid);
             if (payload["Subject"] is { } subject) player.Subject = subject.GetValue<string>();
             if (payload["NumUltimatePoints"] is { } ult) _state.Add((g.TimeSeconds, g.ActorNetGuid, "ult", (int)Num(ult)));
+            if (Ref(payload["PlayerInfo"]) is var info and not 0) _infoOwner[info] = g.ActorNetGuid;
             if (payload["CompetitiveTier"] is { } tier) player.Tier = tier.GetValue<int>();
             foreach (var key in new[] { "PossessedCharacter", "SpawnedCharacter" })
             {
@@ -91,6 +92,7 @@ internal sealed partial class ViewerSink
             if (inst != 0) ab.OwnerChar = inst;
         }
 
+        OnStatsExport(g);
         OnAbilityExport(g, path);
         OnStateExport(g, path);
     }

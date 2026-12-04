@@ -1,5 +1,6 @@
 using Replay.Encoding.Archives;
 using Replay.Valorant;
+using Replay.Valorant.Descriptors;
 using Replay.Valorant.Events;
 
 namespace VrfConvert;
@@ -17,7 +18,10 @@ internal static class ReplayConverter
         var sink = new ViewerSink();
         using var archive = new FBinaryArchive(file);
         var enricher = new ValorantEventEnricher(sink);
-        var result = ValorantReplayReader.CreateDefault(null, enricher).Read(archive);
+        var catalog = ValorantDescriptors.CreateCatalog();
+        catalog.AddSubobjectClassPath("PlayerScoreComponent", new PlayerScoreDescriptor().Path);
+        catalog.Add(new PlayerScoreDescriptor());
+        var result = new ValorantReplayReader(null, enricher, null, catalog).Read(archive);
         enricher.Complete();
         if (Environment.GetEnvironmentVariable("VRF_DEBUG") == "1") sink.DumpCharacters(Console.Out);
 

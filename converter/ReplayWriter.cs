@@ -7,7 +7,7 @@ namespace VrfConvert;
 // Output is a .js file ("vrfData({...});") so the viewer can load it with a <script> tag straight from disk.
 internal static class ReplayWriter
 {
-    public const int Version = 3;   // raise when the format changes: older files get converted again
+    public const int Version = 4;   // raise when the format changes: older files get converted again
 
     public static void Write(ConvertedReplay r, string jsPath, string metaPath)
     {
@@ -81,6 +81,7 @@ internal static class ReplayWriter
                 WriteNode(w, "pawns", r.Pawns);
                 WriteNode(w, "casts", r.Casts);
                 WriteNode(w, "state", r.State);
+                WriteNode(w, "stats", r.Stats);
                 WriteNode(w, "blinds", r.Blinds);
                 WriteNode(w, "projectiles", r.Projectiles);
                 w.WriteEndObject();

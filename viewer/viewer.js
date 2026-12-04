@@ -67,14 +67,15 @@ async function apiGet(path, key, pick = (x) => x) {
 }
 
 async function loadApi() {
-  const [maps, agents, weapons] = await Promise.all([
+  const [maps, agents, weapons, tiers] = await Promise.all([
     apiGet('/maps', 'vrf.api.maps'),
     apiGet('/agents?isPlayableCharacter=true', 'vrf.api.agents'),
     apiGet('/weapons', 'vrf.api.weapons', (list) => list.map((w) => ({
       name: w.displayName, icon: w.killStreamIcon, dir: w.assetPath.split('/').slice(-3, -1).join('/'),   // "Rifles/AK"
     }))),
+    apiGet('/competitivetiers', 'vrf.api.tiers', (sets) => sets.at(-1).tiers.map((x) => ({ tier: x.tier, name: titleCase(x.tierName), icon: x.smallIcon }))),
   ]);
-  S.api.maps = maps; S.api.agents = agents; S.api.weapons = weapons;
+  S.api.maps = maps; S.api.agents = agents; S.api.weapons = weapons; S.api.tiers = tiers;
   if (!maps) $('mapStatus').textContent = 'valorant-api.com недоступний — мапа без підкладки';
   renderIndex();
   if (S.data) { applyMap(); buildPanels(); }

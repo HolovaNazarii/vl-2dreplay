@@ -23,15 +23,15 @@ internal sealed partial class ViewerSink
                 fatal[i] = fatal[i] with { Used = true };
                 break;
             }
-            if (PsOfChar(victimChar) == 0) continue;
+            if (!IsPlayerBody(victimChar)) continue; // destroyed utility (Boomba, Skye's dog, camera, turret...)
             kills.Add((t, PsOfChar(killerChar), PsOfChar(victimChar), dmg));
         }
 
         // Deaths without a kill notice (spike, falling, some abilities).
         foreach (var f in fatal.Where(f => !f.Used))
         {
+            if (!IsPlayerBody(f.Victim)) continue;
             var victim = PsOfChar(f.Victim);
-            if (victim == 0) continue; // destroyed utility (Boomba, camera, turret...), not a player
             if (kills.Any(k => k.Victim == victim && Math.Abs(k.T - f.T) < 2f)) continue;
             kills.Add((f.T, Ref(f.D["DamagerPlayerState"]), victim, f.D));
         }

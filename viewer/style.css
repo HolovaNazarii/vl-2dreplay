@@ -120,3 +120,25 @@ code { background: var(--panel2); padding: 0 4px; border-radius: 3px; }
 .dropzone { margin-top: auto; border: 1px dashed var(--line); border-radius: 8px; padding: 10px; color: var(--muted); font-size: 12px; cursor: pointer; text-align: center; }
 .dropzone.over { border-color: var(--accent); color: var(--text); }
 .Blue-t { color: var(--blue); } .Red-t { color: var(--red); }
+
+/* scoreboard */
+#statsBtn { position: absolute; left: 10px; top: 60px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); font-weight: 600; font-size: 12px; }
+#statsBtn:hover { border-color: #46566a; }
+#stats { max-width: min(1150px, 96vw); max-height: 94vh; padding: 14px 18px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); overflow: auto; }
+#stats::backdrop { background: rgba(5,9,14,.7); }
+#stats header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 700; font-size: 16px; }
+#stats table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#stats tbody + tbody::before { content: ""; display: block; height: 14px; }
+#stats th, #stats td { padding: 7px 11px; text-align: center; white-space: nowrap; }
+#stats th { background: color-mix(in srgb, var(--tc) 24%, var(--panel)); font-weight: 600; font-size: 12px; }
+#stats th:first-child, #stats td:first-child { text-align: left; }
+#stats th b { margin-left: 4px; color: var(--tc); font-size: 15px; }
+#stats td { border-top: 1px solid var(--line); font-weight: 600; }
+#stats td:nth-child(3) { background: var(--panel2); }
+#stats .who > * { vertical-align: middle; }
+#stats .who .face { width: 28px; height: 28px; margin-right: 8px; }
+#stats .who small { margin-left: 5px; color: var(--muted); font-weight: 400; }
+#stats .rank { width: 24px; height: 24px; display: block; margin: auto; }
+#stats .me { background: color-mix(in srgb, var(--tc) 16%, var(--panel)); }
+#stats .good { color: #5fd38a; }
+#stats .bad { color: #f0606b; }

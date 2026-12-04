@@ -55,6 +55,7 @@ internal sealed partial class ViewerSink
         replay.Pawns = BuildPawns();
         replay.Casts = BuildCasts();
         replay.State = BuildState(replay.Kills);
+        replay.Stats = BuildStats(replay.Kills);
         replay.Blinds = BuildBlinds();
         replay.Projectiles = BuildProjectiles();
 
@@ -68,6 +69,9 @@ internal sealed partial class ViewerSink
 
     // "Wushu_PC" is a player; "Smonk_PostDeath_PC", dogs, Boomba etc. are not.
     private static bool IsMainCharacter(CharInfo c) => c.Dev != "" && !c.Dev.Contains('_');
+
+    private bool IsPlayerBody(uint charGuid) =>
+        _chars.TryGetValue(charGuid, out var c) && c.PlayerState != 0 && IsMainCharacter(c);
 
     // Player state for a character; pawns (Gekko's Wingman, Skye's dog...) resolve to their owner.
     private uint PsOfChar(uint charGuid, int depth = 0)

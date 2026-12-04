@@ -12,6 +12,7 @@
   <main id="canvasWrap">
     <canvas id="map"></canvas>
     <button id="menuBtn" title="Список реплеїв"><span id="matchTitle">Вибери реплей</span> ▾</button>
+    <button id="statsBtn" title="Таблиця гравців за весь матч">Статистика</button>
     <div id="clock"></div>
     <div id="hud">
       <div id="killfeed"></div>
@@ -62,10 +63,15 @@
       Перетягни сюди файл з папки <code>data</code> або натисни, щоб вибрати
     </label>
   </aside>
+  <dialog id="stats">
+    <header>Статистика матчу <button id="statsClose" title="Закрити">✕</button></header>
+    <div id="statsBody"></div>
+  </dialog>
 </div>
 
 <script src="panels.js"></script>
 <script src="viewer.js"></script>
+<script src="stats.js"></script>
 <script src="../data/names.js"></script>
 <script src="../data/index.js" onerror="vrfIndexMissing()"></script>
 </body>
