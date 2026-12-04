@@ -2,9 +2,6 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Replay.Encoding.Archives;
-using Replay.Valorant;
-using Replay.Valorant.Events;
 
 namespace VrfConvert;
 
@@ -75,28 +72,6 @@ internal static class Program
         if (lookUpNames) Nicknames.Update(outDir, force).GetAwaiter().GetResult();
         IndexWriter.Write(outDir, 0);
         return failures == 0 ? 0 : 2;
-    }
-}
-
-internal static class ReplayConverter
-{
-    public static ConvertedReplay Convert(string path)
-    {
-        var sink = new ViewerSink();
-        using var file = File.OpenRead(path);
-        using var archive = new FBinaryArchive(file);
-        var enricher = new ValorantEventEnricher(sink);
-        var result = ValorantReplayReader.CreateDefault(null, enricher).Read(archive);
-        enricher.Complete();
-        if (Environment.GetEnvironmentVariable("VRF_DEBUG") == "1") sink.DumpCharacters(Console.Out);
-
-        var levels = result.Metadata.ReplayHeader.LevelNamesAndTimes;
-        var mapPath = levels.Length > 0 ? levels[0].LevelName : "";
-        return sink.Build(
-            Path.GetFileNameWithoutExtension(path),
-            mapPath,
-            result.Metadata.ReplayVersion.Branch ?? "",
-            File.GetLastWriteTimeUtc(path));
     }
 }
 

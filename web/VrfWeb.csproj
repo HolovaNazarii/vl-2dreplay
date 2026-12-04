@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!-- The same converter compiled to WebAssembly: replays are read inside the visitor's browser. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>VrfConvert</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- only the framework is trimmed: the parser relies on reflection -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <OverrideHtmlAssetPlaceholders>false</OverrideHtmlAssetPlaceholders>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\converter\*.cs" Exclude="..\converter\App.cs;..\converter\Program.cs;..\converter\Nicknames.cs" Link="Converter\%(Filename)%(Extension)" />
+    <Compile Include="..\parser\src\CliReader\JsonExport\ReplayEventJsonWriter.cs" Link="Parser\ReplayEventJsonWriter.cs" />
+    <Compile Include="..\parser\src\CliReader\JsonExport\ReplayJsonNormalizer.cs" Link="Parser\ReplayJsonNormalizer.cs" />
+    <ProjectReference Include="..\parser\src\Replay.Encoding\Replay.Encoding.csproj" />
+    <ProjectReference Include="..\parser\src\Replay.Models\Replay.Models.csproj" />
+    <ProjectReference Include="..\parser\src\Replay.Unreal\Replay.Unreal.csproj" />
+    <ProjectReference Include="..\parser\src\Replay.Valorant.Events\Replay.Valorant.Events.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.0" />
+  </ItemGroup>
+
+</Project>

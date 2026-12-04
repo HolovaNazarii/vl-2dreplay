@@ -4,7 +4,16 @@
 
 ![Вигляд програми](docs/screenshot.png)
 
-## Як запустити
+## У браузері
+
+**https://holovanazarii.github.io/vl-2dreplay/** — відкрий сайт і вибери файл `.vrf`. Реплей обробляється у твоєму браузері й нікуди
+не завантажується. Гравці підписані агентами. Щоб побачити ніки, знайдені програмою для Windows, перетягни на сайт файл
+`%LOCALAPPDATA%VrfViewerdata
+ames.js`.
+
+## Програма для Windows
+
+Сама знаходить реплеї та ніки й обробляє їх швидше.
 
 1. Завантаж `VrfViewer.exe` зі сторінки [Releases](../../releases/latest).
 2. Запусти його. Встановлювати нічого не треба.
@@ -57,7 +66,8 @@ git clone --recurse-submodules https://github.com/HolovaNazarii/vl-2dreplay.git
 
 - `parser/` — [ValorantReplayParser](https://github.com/michel-giehl/ValorantReplayParser), читає файли `.vrf`;
 - `converter/` — програма на C#: перетворює реплеї на дані для перегляду;
-- `viewer/` — сторінка перегляду (HTML, CSS, JavaScript без збірки).
+- `viewer/` — сторінка перегляду (HTML, CSS, JavaScript без збірки);
+- `web/` — сайт: той самий конвертер, скомпільований у WebAssembly. GitHub оновлює його після кожної зміни в `main`.
 
 Новий випуск: надішли тег `v1.0.0`, і GitHub сам збере exe та додасть його в Releases.
 

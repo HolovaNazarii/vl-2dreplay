@@ -1,0 +1,32 @@
+# Builds the website after every change and puts it into the gh-pages branch, which GitHub Pages serves.
+name: Website
+on:
+  push:
+    branches: [main]
+    paths: ['viewer/**', 'web/**', 'converter/**', 'parser', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: website
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet workload install wasm-tools
+      # compiled ahead of time: several times faster in the browser
+      - run: bash web/build.sh site -p:RunAOTCompilation=true
+      - run: |
+          cd site
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Website from ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
