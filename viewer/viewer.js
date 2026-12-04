@@ -470,14 +470,15 @@ function label(text, x, y, color = '#e6e9ee', size = 11) {
 }
 
 // Name plates are placed last and stacked upwards in a crowd. The coloured part of a plate is the player's health.
-function drawPlates(plates, timers) {
-  const H = 17, taken = timers.map(([x, y]) => ({ x, y, w: 16, h: 14 }));
+// Without nicknames the plate shrinks to a health bar.
+function drawPlates(plates, timers, showNames) {
+  const H = showNames ? 17 : 6, taken = timers.map(([x, y]) => ({ x, y, w: 16, h: 14 }));
   ctx.font = '600 11px Inter, Segoe UI, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const hit = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 1 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
   plates.sort((a, b) => b.y - a.y);   // from the bottom up, so the stack keeps the players' order
   for (const q of plates) {
-    q.w = ctx.measureText(q.p.label).width + 12; q.h = H;
+    q.w = showNames ? ctx.measureText(q.p.label).width + 12 : 30; q.h = H;
     const below = q.y + 66;
     while (taken.some((b) => hit(q, b))) q.y -= 4;
     if (q.y < 42) {   // no room under the clock: stack downwards below the players
@@ -490,14 +491,14 @@ function drawPlates(plates, timers) {
     const x = q.x - q.w / 2, y = q.y - H / 2;
     ctx.globalAlpha = q.alpha;
     ctx.save();
-    ctx.beginPath(); ctx.roundRect(x, y, q.w, H, 5); ctx.clip();
+    ctx.beginPath(); ctx.roundRect(x, y, q.w, H, Math.min(5, H / 2)); ctx.clip();
     ctx.fillStyle = 'rgba(17,22,29,.85)'; ctx.fillRect(x, y, q.w, H);
-    ctx.fillStyle = hexA(q.col, 0.5); ctx.fillRect(x, y, q.w * Math.min(1, q.hp / 100), H);
+    ctx.fillStyle = hexA(q.col, showNames ? 0.5 : 1); ctx.fillRect(x, y, q.w * Math.min(1, q.hp / 100), H);
     ctx.restore();
-    ctx.fillStyle = '#fff'; ctx.fillText(q.p.label, q.x, q.y + 0.5);
+    if (showNames) { ctx.fillStyle = '#fff'; ctx.fillText(q.p.label, q.x, q.y + 0.5); }
     const gun = q.gun && image(q.gun);
     if (gun) {
-      const gh = 11, gw = Math.min(38, gh * gun.naturalWidth / gun.naturalHeight), spot = { x: q.x, y: q.y - 17, w: gw, h: gh };
+      const gh = 11, gw = Math.min(38, gh * gun.naturalWidth / gun.naturalHeight), spot = { x: q.x, y: q.y - H / 2 - 8.5, w: gw, h: gh };
       if (!taken.some((b) => hit(spot, b))) {
         ctx.globalAlpha = q.alpha * 0.9;
         ctx.drawImage(gun, spot.x - gw / 2, spot.y - gh / 2, gw, gh);
@@ -797,7 +798,7 @@ function draw() {
     }
     const isMe = p.subject && p.subject === S.me;
     if (sp.carrier === p) { ctx.fillStyle = '#ff5252'; ctx.beginPath(); ctx.arc(x + R * 0.8, y + R * 0.8, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
-    if (showNames) plates.push({ p, x, y: y - R - 20, col, hp: healthAt(p, t), gun: gunIcon(p, valueAt(p.state.gun, t))?.icon, alpha: ctx.globalAlpha });
+    plates.push({ p, x, y: y - R - (showNames ? 20 : 14), col, hp: healthAt(p, t), gun: gunIcon(p, valueAt(p.state.gun, t))?.icon, alpha: ctx.globalAlpha });
     ctx.globalAlpha = 1;
     S.hits.push({ x, y, r: R + 2, text: `${p.name}${isMe ? ' (ти)' : ''}${blind ? (blind.kind === 'near' ? ' · обмежений зір' : ' · засліплений') : ''}${stale ? ' · немає даних' : ''}` });
   }
@@ -820,7 +821,7 @@ function draw() {
     }
   }
   for (const [x, y, left] of timers) label(String(left), x, y, '#fff', 13);
-  drawPlates(plates, timers);
+  drawPlates(plates, timers, showNames);
 }
 
 function lowerBound(arr, v) {
