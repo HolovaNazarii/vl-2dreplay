@@ -3,7 +3,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['viewer/**', 'web/**', 'converter/**', 'parser', '.github/workflows/pages.yml']
+    paths: ['viewer/**', 'web/**', 'converter/**', 'parser', 'global.json', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
