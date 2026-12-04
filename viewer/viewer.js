@@ -138,6 +138,12 @@ window.vrfIndex = (list, left = 0) => {
   if (left) setTimeout(() => reload('index'), 3000);
   else if (S.polling) reload('names');
   S.polling = left > 0;
+  // The open replay has just been converted by a newer version: show the new data at the same moment.
+  if (S.data && S.index.find((r) => r.id === S.data.id)?.v > (S.data.v || 0)) {
+    S.pendingSeek = S.t;
+    S.resume = S.playing;
+    openReplay(S.data.id);
+  }
 };
 function reload(name) {
   const s = document.createElement('script');
@@ -287,6 +293,8 @@ function onData(d) {
   $('matchTitle').textContent = `${mapName(d.map)} · ${fmtDate(d.recordedAt)}`;
   resetView();
   if (S.pendingSeek != null) { seek(S.pendingSeek); S.pendingSeek = null; }
+  if (S.resume) { setPlaying(true); S.resume = false; }
+  if ($('stats').open) buildStats();
 }
 
 // Approximate radius (world units) of things that cover an area.

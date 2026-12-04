@@ -93,6 +93,7 @@ internal static class ReplayWriter
             .ToDictionary(g => g.Key, g => g.Count());
         var meta = new JsonObject
         {
+            ["v"] = Version,
             ["id"] = r.Id,
             ["map"] = r.MapPath,
             ["recordedAt"] = r.RecordedAt.ToString("o"),
