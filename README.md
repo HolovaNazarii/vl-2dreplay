@@ -1,5 +1,8 @@
 # VRF Viewer
 
+**English:** 2D viewer for VALORANT replays (`.vrf`). Open the [website](https://holovanazarii.github.io/vl-2dreplay/) and choose a replay,
+or download the [Windows program](../../releases/latest), which finds replays by itself. The interface is available in English and Ukrainian.
+
 2D-переглядач реплеїв VALORANT для Windows. Бере реплеї, які вже завантажила гра, і показує їх на мапі згори.
 
 ![Вигляд програми](docs/screenshot.png)
@@ -7,9 +10,8 @@
 ## У браузері
 
 **https://holovanazarii.github.io/vl-2dreplay/** — відкрий сайт і вибери файл `.vrf`. Реплей обробляється у твоєму браузері й нікуди
-не завантажується. Гравці підписані агентами. Щоб побачити ніки, знайдені програмою для Windows, перетягни на сайт файл
-`%LOCALAPPDATA%VrfViewerdata
-ames.js`.
+не завантажується. Сайт може знайти ніки гравців, якщо дозволити. Також можна перетягнути на нього ніки, знайдені програмою для Windows:
+`%LOCALAPPDATA%\VrfViewer\data\names.js`.
 
 ## Програма для Windows
 

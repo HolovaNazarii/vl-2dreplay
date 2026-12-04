@@ -49,7 +49,7 @@ async function lookUpNames() {
   const ids = S.data.players.map((p) => p.subject).filter((id) => id && !(id in known)).slice(0, 12);
   if (!ids.length) return;
   if (!store('vrf.lookup')) {
-    store('vrf.lookup', confirm('Шукати ніки гравців автоматично? Для цього ID гравців із реплею надсилатимуться сторонньому сервісу HenrikDev. Сам реплей нікуди не надсилається.') ? 'yes' : 'no');
+    store('vrf.lookup', confirm(L('Шукати ніки гравців автоматично? Для цього ID гравців із реплею надсилатимуться сторонньому сервісу HenrikDev. Сам реплей нікуди не надсилається.')) ? 'yes' : 'no');
   }
   if (store('vrf.lookup') !== 'yes') return;
   try {
@@ -67,7 +67,7 @@ function next() {
   if (!worker) {
     worker = new Worker('worker.js', { type: 'module' });
     worker.onmessage = (e) => finished(e.data);
-    worker.onerror = (e) => { worker.terminate(); worker = null; finished({ error: e.message || 'не вдалося запустити обробку' }); };
+    worker.onerror = (e) => { worker.terminate(); worker = null; finished({ error: e.message || L('не вдалося запустити обробку') }); };
   }
   busy.started = Date.now();
   worker.postMessage({ file: busy.file, id: busy.id });
@@ -75,7 +75,7 @@ function next() {
 }
 
 async function finished({ id, replay, meta, error }) {
-  fault = error ? `Не вдалося обробити ${busy.file.name}: ${error}` : '';
+  fault = error ? `${L('Не вдалося обробити {}', busy.file.name)}: ${error}` : '';
   busy = null;
   if (!error) {
     try {
@@ -83,7 +83,7 @@ async function finished({ id, replay, meta, error }) {
       await stored('meta', 'readwrite', (s) => s.put(JSON.parse(meta.replace(/^\uFEFF/, '')), id));
       await refresh();
     } catch {
-      fault = 'Браузер не зберіг реплей (мало місця або приватне вікно), після оновлення сторінки його треба вибрати знову.';
+      fault = L('Браузер не зберіг реплей (мало місця або приватне вікно), після оновлення сторінки його треба вибрати знову.');
     }
     loadFromText(replay);
   }
@@ -91,9 +91,12 @@ async function finished({ id, replay, meta, error }) {
 }
 
 function showStatus() {
-  const working = busy && `Обробляю ${busy.file.name} · ${Math.round((Date.now() - busy.started) / 1000)} с` + (queue.length ? ` · у черзі ${queue.length}` : '');
+  const working = busy && `${L('Обробляю {}', busy.file.name)} · ${L('{} с', Math.round((Date.now() - busy.started) / 1000))}` + (queue.length ? ` · ${L('у черзі {}', queue.length)}` : '');
   $('webStatus').textContent = working || fault;
-  $('start').hidden = !!S.data || S.index.length > 0;
+  const started = !!S.data || S.index.length > 0;
+  if ($('start').hidden === started) return;
+  $('start').hidden = started;
+  window.dispatchEvent(new Event('resize'));   // the controls below the map have appeared
 }
 setInterval(() => busy && showStatus(), 1000);
 
@@ -111,7 +114,7 @@ readFile = async (file) => {
       addNames(JSON.parse(text.slice(9, text.lastIndexOf(')'))));
     } else loadFromText(text);
     fault = '';
-  } catch { fault = `${file.name} — це не реплей.`; }
+  } catch { fault = L('{} — це не реплей.', file.name); }
   showStatus();
 };
 const pick = $('fileInput');
@@ -120,18 +123,22 @@ pick.multiple = true;
 pick.onchange = () => { [...pick.files].forEach(readFile); pick.value = ''; };
 document.addEventListener('drop', (e) => [...e.dataTransfer.files].slice(1).forEach(readFile));   // viewer.js takes the first one
 
-$('dropzone').lastChild.textContent = ' Додати реплеї: перетягни сюди файли .vrf або натисни';
 const start = h('div', '', $('canvasWrap'));
 start.id = 'start';
-start.innerHTML = `
-  <h1>2D-перегляд реплеїв VALORANT</h1>
-  <p>Перетягни сюди файл реплею <b>.vrf</b> або вибери його. Файл нікуди не завантажується, все відбувається у твоєму браузері.</p>
-  <button id="choose">Вибрати реплей</button>
-  <p>Реплеї лежать тут, встав цей шлях у вікно вибору файлу:<br><code>${DEMOS}</code> <button id="copyPath">Копіювати</button></p>
-  <p><a href="https://github.com/HolovaNazarii/vl-2dreplay/releases/latest">Програма для Windows</a> знаходить реплеї та ніки сама.</p>`;
+function renderStart() {
+  $('dropzone').replaceChildren(pick, ` ${L('Додати реплеї: перетягни сюди файли .vrf або натисни')}`);
+  start.innerHTML = `
+  <h1>${L('2D-перегляд реплеїв VALORANT')}</h1>
+  <p>${L('Перетягни сюди файл реплею <b>.vrf</b> або вибери його. Файл нікуди не завантажується, все відбувається у твоєму браузері.')}</p>
+  <button id="choose">${L('Вибрати реплей')}</button>
+  <p>${L('Реплеї лежать тут, встав цей шлях у вікно вибору файлу:')}<br><code>${DEMOS}</code> <button id="copyPath">${L('Копіювати')}</button></p>
+  <p><a href="https://github.com/HolovaNazarii/vl-2dreplay/releases/latest">${L('Програма для Windows')}</a> ${L('знаходить реплеї та ніки сама.')}</p>`;
+  $('choose').onclick = () => pick.click();
+  $('copyPath').onclick = async () => { await navigator.clipboard.writeText(DEMOS); $('copyPath').textContent = L('Скопійовано'); };
+}
+renderStart();
+window.addEventListener('langchange', () => { renderStart(); showStatus(); });
 h('div', '', $('canvasWrap')).id = 'webStatus';
-$('choose').onclick = () => pick.click();
-$('copyPath').onclick = async () => { await navigator.clipboard.writeText(DEMOS); $('copyPath').textContent = 'Скопійовано'; };
 
 vrfNames(foundBefore());
 refresh();

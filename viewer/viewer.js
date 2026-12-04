@@ -76,7 +76,7 @@ async function loadApi() {
     apiGet('/competitivetiers', 'vrf.api.tiers', (sets) => sets.at(-1).tiers.map((x) => ({ tier: x.tier, name: titleCase(x.tierName), icon: x.smallIcon }))),
   ]);
   S.api.maps = maps; S.api.agents = agents; S.api.weapons = weapons; S.api.tiers = tiers;
-  if (!maps) $('mapStatus').textContent = 'valorant-api.com недоступний — мапа без підкладки';
+  if (!maps) $('mapStatus').textContent = L('valorant-api.com недоступний — мапа без підкладки');
   renderIndex();
   if (S.data) { applyMap(); buildPanels(); }
 }
@@ -130,10 +130,11 @@ window.vrfIndex = (list, left = 0) => {
   const first = !S.data && !S.index.length;
   S.index = list || [];
   renderIndex();
-  if (left) $('indexHint').textContent += ` · готую ще ${left}`;
+  if (left) $('indexHint').textContent += ` · ${L('готую ще {}', left)}`;
   $('empty').hidden = S.index.length > 0;
-  $('empty').textContent = left ? "Готую реплеї… Перший з'явиться за кілька секунд."
+  S.emptyText = left ? "Готую реплеї… Перший з'явиться за кілька секунд."
     : "Реплеїв не знайдено. Завантаж матч у VALORANT (Кар'єра → матч → завантажити реплей) і запусти програму ще раз.";
+  $('empty').textContent = L(S.emptyText);
   if (first) autoOpen();
   if (left) setTimeout(() => reload('index'), 3000);
   else if (S.polling) reload('names');
@@ -152,20 +153,20 @@ function reload(name) {
   document.body.appendChild(s);
 }
 window.vrfIndexMissing = () => {
-  $('indexHint').innerHTML = 'Список реплеїв ще не створено. Запусти <code>vrf.cmd</code> у папці інструмента.';
+  $('indexHint').innerHTML = L('Список реплеїв ще не створено. Запусти <code>vrf.cmd</code> у папці інструмента.');
 };
 window.vrfData = (d) => onData(d);
 
 function fmtDate(iso) {
   const d = new Date(iso);
-  return d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' }) + ' ' +
-    d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString(lang === 'en' ? 'en-GB' : 'uk-UA', { day: '2-digit', month: '2-digit' }) + ' ' +
+    d.toLocaleTimeString(lang === 'en' ? 'en-GB' : 'uk-UA', { hour: '2-digit', minute: '2-digit' });
 }
 
 function renderIndex() {
   const ul = $('replayList');
   ul.innerHTML = '';
-  $('indexHint').textContent = `Реплеїв: ${S.index.length}`;
+  $('indexHint').textContent = L('Реплеїв: {}', S.index.length);
   for (const r of S.index) {
     const li = document.createElement('li');
     li.dataset.id = r.id;
@@ -200,7 +201,7 @@ function openReplay(id) {
   const s = document.createElement('script');
   s.id = 'replayScript';
   s.src = `../data/${encodeURIComponent(id)}.js`;
-  s.onerror = () => alert('Не вдалося завантажити ' + s.src);
+  s.onerror = () => alert(L('Не вдалося завантажити {}', s.src));
   document.body.appendChild(s);
 }
 
@@ -290,12 +291,25 @@ function onData(d) {
   applyMap();
   buildPanels();
   renderIndex();
-  $('matchTitle').textContent = `${mapName(d.map)} · ${fmtDate(d.recordedAt)}`;
+  showTitle();
   resetView();
   if (S.pendingSeek != null) { seek(S.pendingSeek); S.pendingSeek = null; }
   if (S.resume) { setPlaying(true); S.resume = false; }
   if ($('stats').open) buildStats();
 }
+
+function showTitle() {
+  $('matchTitle').textContent = `${mapName(S.data.map)} · ${fmtDate(S.data.recordedAt)}`;
+}
+
+window.addEventListener('langchange', () => {
+  renderIndex();
+  if (S.emptyText) $('empty').textContent = L(S.emptyText);
+  if (!S.data) return;
+  showTitle();
+  applyMap();
+  buildPanels();
+});
 
 // Approximate radius (world units) of things that cover an area.
 function areaOf(name) {
@@ -326,7 +340,7 @@ function applyMap() {
     img.onload = () => { S.mapImg = img; };
     img.src = S.mapInfo.displayIcon;
   }
-  $('mapStatus').textContent = S.mapInfo ? '' : 'Координати мапи невідомі — показую без підкладки';
+  $('mapStatus').textContent = S.mapInfo ? '' : L('Координати мапи невідомі — показую без підкладки');
 }
 
 // ---------- geometry ----------
@@ -645,7 +659,7 @@ function draw() {
       const who = a.owner?.name ?? agentName(a.dev);
       if (a.minor || !a.key) {
         ctx.fillStyle = hexA(col, 0.85); ctx.fillRect(x - 3, y - 3, 6, 6);
-        S.hits.push({ x, y, r: 6, text: `${who}: ${MINOR_OBJECTS[a.minor] ?? 'здібність'}` });
+        S.hits.push({ x, y, r: 6, text: `${who}: ${L(MINOR_OBJECTS[a.minor] ?? 'здібність')}` });
         continue;
       }
       if (drawn.some((b) => b.owner === a.owner && b.key === a.key && Math.hypot(b.x - a.x, b.y - a.y) < 300)) continue;
@@ -654,12 +668,12 @@ function draw() {
       if (a.area?.smoke) {   // a smoke is recognisable by itself: only its time
         const name = abilityInfo(a.dev, a.key).name;
         timers.push([x, y, left]);
-        S.hits.push({ x, y, r: Math.max(10, unitsToPx(a.area.r)), text: `${who}: ${name} (${a.key}) · ще ${left} с` });
+        S.hits.push({ x, y, r: Math.max(10, unitsToPx(a.area.r)), text: `${who}: ${name} (${a.key}) · ${L('ще {} с', left)}` });
         continue;
       }
       const info = drawAbility(a.dev, a.key, x, y, 11, col);
       if (left) timers.push([x, y + 16, left]);
-      S.hits.push({ x, y, r: 12, text: `${who}: ${info.name} (${a.key})${left ? ` · ще ${left} с` : ''}` });
+      S.hits.push({ x, y, r: 12, text: `${who}: ${info.name} (${a.key})${left ? ` · ${L('ще {} с', left)}` : ''}` });
     }
 
     // grenades, flashes, arrows in flight, then a short ring where they ended
@@ -692,7 +706,7 @@ function draw() {
     ctx.fillStyle = sp.done?.type === 'defuse' ? '#9aa3ad' : `rgba(255,70,70,${blink})`;
     ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
-    S.hits.push({ x, y, r: 9, text: 'Спайк' + (sp.done ? (sp.done.type === 'defuse' ? ' (знешкоджено)' : ' (вибухнув)') : '') });
+    S.hits.push({ x, y, r: 9, text: L('Спайк') + (sp.done ? ` (${L(sp.done.type === 'defuse' ? 'знешкоджено' : 'вибухнув')})` : '') });
   }
 
   // trails
@@ -756,7 +770,7 @@ function draw() {
       drawPortrait(pw.dev, x, y, 9, col);
       ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash([3, 2]); ctx.stroke(); ctx.setLineDash([]);
       ctx.globalAlpha = 1;
-      S.hits.push({ x, y, r: 10, text: `${agentName(pw.dev)}: ${/PostDeath/.test(pw.name) ? 'після смерті' : 'астральна форма'}` });
+      S.hits.push({ x, y, r: 10, text: `${agentName(pw.dev)}: ${L(/PostDeath/.test(pw.name) ? 'після смерті' : 'астральна форма')}` });
     } else if ($('showUtil').checked) {
       const info = drawAbility(pw.dev, pw.key, x, y, 10, col);
       S.hits.push({ x, y, r: 12, text: `${agentName(pw.dev)}: ${info.name}` });
@@ -800,7 +814,7 @@ function draw() {
     if (sp.carrier === p) { ctx.fillStyle = '#ff5252'; ctx.beginPath(); ctx.arc(x + R * 0.8, y + R * 0.8, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
     plates.push({ p, x, y: y - R - (showNames ? 20 : 14), col, hp: healthAt(p, t), gun: gunIcon(p, valueAt(p.state.gun, t))?.icon, alpha: ctx.globalAlpha });
     ctx.globalAlpha = 1;
-    S.hits.push({ x, y, r: R + 2, text: `${p.name}${isMe ? ' (ти)' : ''}${blind ? (blind.kind === 'near' ? ' · обмежений зір' : ' · засліплений') : ''}${stale ? ' · немає даних' : ''}` });
+    S.hits.push({ x, y, r: R + 2, text: `${p.name}${isMe ? ` (${L('ти')})` : ''}${blind ? ` · ${L(blind.kind === 'near' ? 'обмежений зір' : 'засліплений')}` : ''}${stale ? ` · ${L('немає даних')}` : ''}` });
   }
 
   // abilities just used, lined up next to whoever used them
@@ -932,7 +946,7 @@ canvas.addEventListener('dblclick', resetView);
 // open a converted file directly (drag & drop or picker)
 function readFile(file) {
   const fr = new FileReader();
-  fr.onload = () => { try { loadFromText(fr.result); } catch (err) { alert('Це не схоже на файл з папки data: ' + err.message); } };
+  fr.onload = () => { try { loadFromText(fr.result); } catch (err) { alert(L('Це не схоже на файл з папки data: {}', err.message)); } };
   fr.readAsText(file);
 }
 $('fileInput').onchange = (e) => e.target.files[0] && readFile(e.target.files[0]);

@@ -24,7 +24,7 @@ function namePlayers() {
 
 function editNick(p) {
   const names = nicknames();
-  const nick = prompt(`Нік гравця (${agentName(p.dev)}). Запам'ятається для всіх реплеїв:`, names[p.subject] || foundNames[p.subject] || '');
+  const nick = prompt(L("Нік гравця ({}). Запам'ятається для всіх реплеїв:", agentName(p.dev)), names[p.subject] || foundNames[p.subject] || '');
   if (nick === null) return;
   if (nick.trim() && nick.trim() !== foundNames[p.subject]) names[p.subject] = nick.trim(); else delete names[p.subject];
   store('vrf.names', JSON.stringify(names));
@@ -73,6 +73,10 @@ function blindAt(p, t) {
 
 function firstTeam() { return meTeam() || 'Blue'; }
 
+function teamTitle(team) {
+  return L(team === meTeam() ? 'Моя команда' : meTeam() ? 'Суперники' : team === 'Blue' ? 'Сині' : 'Помаранчеві');
+}
+
 // ---------- team panels ----------
 function buildPanels() {
   if (!S.data) return;
@@ -89,7 +93,7 @@ function buildTeam(box, team, members) {
   box.innerHTML = '';
   box.style.setProperty('--tc', teamColor(team));
   const head = h('div', 'team-head', box);
-  h('span', '', head, team === meTeam() ? 'Моя команда' : meTeam() ? 'Суперники' : team === 'Blue' ? 'Сині' : 'Помаранчеві');
+  h('span', '', head, teamTitle(team));
   box._side = h('small', '', head);
   box._score = h('b', '', head);
   box._team = team;
@@ -104,7 +108,7 @@ function buildTeam(box, team, members) {
     const gear = h('div', 'gear', root), pill = h('div', 'pill', root);
     const el = { root, pill, abils: {} };
     el.spike = h('span', 'spike', gear, '◆');
-    el.spike.title = 'Несе спайк';
+    el.spike.title = L('Несе спайк');
     for (const key of ['C', 'Q', 'E', 'X']) {
       const ab = abilityInfo(p.dev, key);
       const a = h('span', 'abil', gear);
@@ -116,11 +120,11 @@ function buildTeam(box, team, members) {
     el.armor = h('span', 'armor', gear);
     el.hp = h('span', 'hp', gear);
     el.hp.title = 'HP';
-    el.armor.title = el.shield.title = 'Щит';
+    el.armor.title = el.shield.title = L('Щит');
     face(p.dev, teamColor(team), pill);
     h('span', 'nick', pill, p.label);
     const edit = h('button', 'edit', pill, '✎');
-    edit.title = 'Вписати нік';
+    edit.title = L('Вписати нік');
     edit.onclick = (e) => { e.stopPropagation(); editNick(p); };
     el.blind = h('span', 'blind', pill);
     el.money = h('span', 'money', pill);
@@ -139,7 +143,7 @@ function updatePlayer(p, t, stats, carrier) {
   const el = p.el, st = p.state, alive = lifeAt(p, t).alive;
   const hp = alive ? healthAt(p, t) : 0, armor = alive ? valueAt(st.armor, t, 0) : 0;
   put(el.root, 'className', 'player' + (p.subject && p.subject === S.me ? ' me' : '') + (alive ? '' : ' dead'));
-  put(el.root, 'title', `${p.fullNick || p.label} · ${agentName(p.dev)} · HP ${hp} · щит ${armor} · K/D ${stats.k}/${stats.d}\nКлікни, щоб позначити «це я»`);
+  put(el.root, 'title', `${p.fullNick || p.label} · ${agentName(p.dev)} · HP ${hp} · ${L('щит')} ${armor} · K/D ${stats.k}/${stats.d}\n${L('Клікни, щоб позначити «це я»')}`);
   put(el.pill, '--hp', `${Math.min(100, hp)}%`);
   put(el.money, 'textContent', String(valueAt(st.money, t, '')));
   put(el.spike, 'hidden', carrier !== p);
@@ -159,7 +163,7 @@ function updatePlayer(p, t, stats, carrier) {
     const left = key === 'X' ? Number(valueAt(st.ult, t, 0) >= p.ultCost) : valueAt(p.charges[key], t);
     put(a.root, 'hidden', left === 0);
     put(a.root, 'className', `abil${left === undefined ? ' unknown' : key === 'X' ? ' ready' : ''}`);
-    put(a.root, 'title', `${a.info.name} (${key})${left === undefined ? ' · кількість невідома' : ''}`);
+    put(a.root, 'title', `${a.info.name} (${key})${left === undefined ? ` · ${L('кількість невідома')}` : ''}`);
     put(a.n, 'textContent', left > 1 ? String(left) : '');
   }
 
@@ -167,7 +171,7 @@ function updatePlayer(p, t, stats, carrier) {
   put(el.blind, 'hidden', !b);
   if (b) {
     put(el.blind, 'className', `blind ${b.kind}`);
-    put(el.blind, 'title', b.kind === 'near' ? 'Обмежений зір' : 'Засліплений');
+    put(el.blind, 'title', L(b.kind === 'near' ? 'Обмежений зір' : 'Засліплений'));
     put(el.blind, 'textContent', (b.end - t).toFixed(1));
   }
 }
@@ -175,7 +179,7 @@ function updatePlayer(p, t, stats, carrier) {
 function renderPanels() {
   const t = S.t, r = round();
   const [phase, left] = clockAt(t);
-  put($('clock'), 'innerHTML', `${phase === 'Раунд' ? '' : phase} <b>${phase === 'Кінець раунду' || left === 0 && phase !== 'Раунд' ? '' : mmss(left)}</b>`);
+  put($('clock'), 'innerHTML', `${phase === 'Раунд' ? '' : L(phase)} <b>${phase === 'Кінець раунду' || left === 0 && phase !== 'Раунд' ? '' : mmss(left)}</b>`);
 
   const score = { Blue: 0, Red: 0 };
   for (const rd of S.data.rounds) {
@@ -183,7 +187,7 @@ function renderPanels() {
   }
   for (const box of [$('teamTop'), $('teamBottom')]) {
     put(box._score, 'textContent', String(score[box._team]));
-    put(box._side, 'textContent', !r.attacker ? '' : r.attacker === box._team ? 'Атака' : 'Захист');
+    put(box._side, 'textContent', !r.attacker ? '' : L(r.attacker === box._team ? 'Атака' : 'Захист'));
   }
 
   const stats = new Map(S.data.players.map((p) => [p, { k: 0, d: 0 }]));
@@ -208,7 +212,7 @@ function renderKillfeed(t, r) {
   box.innerHTML = '';
   for (const k of kills) {
     const row = h('button', 'kill' + (t - k.t < 6 ? ' fresh' : ''), box);
-    row.title = `${k.w}${k.hs ? ' · у голову' : ''} · перейти до моменту`;
+    row.title = `${k.w}${k.hs ? ` · ${L('у голову')}` : ''} · ${L('перейти до моменту')}`;
     const who = (p) => { if (p) h('span', '', row, p.label).style.color = teamColor(p.team); };
     who(k.killer);
     const gun = S.api.weapons?.find((w) => w.name === k.w);
@@ -226,10 +230,10 @@ function buildRoundButtons() {
   const box = $('rounds');
   box.innerHTML = '';
   S.data.rounds.forEach((r, i) => {
-    if (i === 12 || (i >= 24 && i % 2 === 0)) h('span', 'half', box, '⇆').title = 'Зміна сторін';
+    if (i === 12 || (i >= 24 && i % 2 === 0)) h('span', 'half', box, '⇆').title = L('Зміна сторін');
     const b = h('button', '', box, String(i + 1));
     b.style.setProperty('--c', r.winner ? teamColor(r.winner) : '#8b95a3');
-    b.title = `Раунд ${i + 1}${RESULTS[r.result] ? ': ' + RESULTS[r.result] : ''}`;
+    b.title = L('Раунд {}', i + 1) + (RESULTS[r.result] ? `: ${L(RESULTS[r.result])}` : '');
     b.onclick = () => gotoRound(i);
   });
   markRound();
@@ -258,15 +262,15 @@ function markRound() {
       b.onclick = () => seek(t);
       return b;
     };
-    phase('phase', 0, 'Закупівля', r.start).title = 'До початку закупівлі';
-    phase('phase go', buy, 'Старт', r.buyEnd).title = 'До початку раунду';
+    phase('phase', 0, L('Закупівля'), r.start).title = L('До початку закупівлі');
+    phase('phase go', buy, L('Старт'), r.buyEnd).title = L('До початку раунду');
   }
   for (const k of S.data.kills) {
     if (k.r === r.i) mark(k.t, '✕', teamColor(k.victim?.team), `${k.killer?.label ?? '—'} → ${k.victim?.label ?? '?'}`);
   }
   for (const e of S.data.spike) {
     if (e.r !== r.i) continue;
-    if (e.type === 'plant') mark(e.t, '◆', '#ff5252', 'Спайк встановлено');
-    if (e.type === 'defuse') mark(e.t, '⛨', '#fff', 'Спайк знешкоджено');
+    if (e.type === 'plant') mark(e.t, '◆', '#ff5252', L('Спайк встановлено'));
+    if (e.type === 'defuse') mark(e.t, '⛨', '#fff', L('Спайк знешкоджено'));
   }
 }

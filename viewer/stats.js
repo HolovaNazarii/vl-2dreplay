@@ -26,11 +26,11 @@ function buildStats() {
   const box = $('statsBody'), stats = S.data.stats || {}, n = S.data.rounds.length;
   box.innerHTML = '';
   if (!S.data.players.some((p) => stats[p.id])) {
-    h('p', 'hint', box, S.data.stats
+    h('p', 'hint', box, L(S.data.stats
       ? 'У цьому реплеї немає статистики.'
       : S.polling ? 'Програма ще перераховує матчі. Таблиця з\'явиться тут сама.'
       : location.protocol === 'file:' ? 'Цей матч оброблено старою версією. Запусти програму ще раз: вона перерахує його, якщо файл .vrf ще є на ПК.'
-      : 'Цей матч оброблено старою версією. Вибери його файл .vrf ще раз, і таблиця з\'явиться.');
+      : 'Цей матч оброблено старою версією. Вибери його файл .vrf ще раз, і таблиця з\'явиться.'));
     return;
   }
   const table = h('table', '', box), first = firstTeam();
@@ -38,10 +38,10 @@ function buildStats() {
     const body = h('tbody', '', table);
     body.style.setProperty('--tc', teamColor(team));
     const head = h('tr', '', body), won = S.data.rounds.filter((r) => r.winner === team).length;
-    const title = h('th', '', head, team === meTeam() ? 'Моя команда ' : meTeam() ? 'Суперники ' : team === 'Blue' ? 'Сині ' : 'Помаранчеві ');
+    const title = h('th', '', head, `${teamTitle(team)} `);
     h('b', '', title, String(won));
-    h('th', '', head, 'Ранг');
-    for (const [name, hint] of STAT_COLUMNS) h('th', '', head, name).title = hint;
+    h('th', '', head, L('Ранг'));
+    for (const [name, hint] of STAT_COLUMNS) h('th', '', head, name).title = L(hint);
 
     const members = S.data.players.filter((p) => p.team === team && stats[p.id]).sort((a, b) => stats[b.id].score - stats[a.id].score);
     for (const p of members) {

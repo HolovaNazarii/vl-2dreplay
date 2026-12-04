@@ -60,9 +60,13 @@ internal static partial class App
     {
         if (!File.Exists(file))
         {
-            var answer = MessageBoxW(0,
-                "Показувати ніки гравців?\n\nУ реплеях є лише ID акаунтів. Програма може запитати ніки у Riot Client на цьому комп'ютері " +
-                "(він має бути відкритий, і ти маєш у нього увійти). Це неофіційна функція Riot Client.\n\nБез цього будуть імена агентів.",
+            var languages = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\International\User Profile", "Languages", null) as string[] ?? [];
+            var ukrainian = languages.Any(l => l.StartsWith("uk", StringComparison.OrdinalIgnoreCase));
+            var answer = MessageBoxW(0, ukrainian
+                ? "Показувати ніки гравців?\n\nУ реплеях є лише ID акаунтів. Програма може запитати ніки у Riot Client на цьому комп'ютері " +
+                "(він має бути відкритий, і ти маєш у нього увійти). Це неофіційна функція Riot Client.\n\nБез цього будуть імена агентів."
+                : "Show player names?\n\nReplays only contain account IDs. The program can ask the Riot Client on this computer for the names " +
+                "(it must be open and you must be signed in). This is an unofficial Riot Client feature.\n\nOtherwise agent names are shown.",
                 Title, YesNoQuestion);
             File.WriteAllText(file, answer == Yes ? "yes" : "no");
         }
