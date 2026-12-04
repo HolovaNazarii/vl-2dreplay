@@ -1,0 +1,12 @@
+# replays, nicknames and other personal data
+/data/
+/exports/
+/shot*.png
+/scripts/
+/CLAUDE.md
+/.claude/
+
+# build output
+/dist/
+bin/
+obj/

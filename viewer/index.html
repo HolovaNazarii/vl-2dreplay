@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>VRF Viewer — 2D реплеї VALORANT</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <main id="canvasWrap">
+    <canvas id="map"></canvas>
+    <button id="menuBtn" title="Список реплеїв"><span id="matchTitle">Вибери реплей</span> ▾</button>
+    <div id="clock"></div>
+    <div id="hud">
+      <div id="killfeed"></div>
+      <div id="teams">
+        <section class="team" id="teamTop"></section>
+        <section class="team" id="teamBottom"></section>
+      </div>
+    </div>
+    <div id="toggles">
+      <label title="Ніки, HP і зброя над гравцями"><input type="checkbox" id="showNames" checked><span>Ніки</span></label>
+      <label title="Здібності на мапі"><input type="checkbox" id="showUtil" checked><span>Здібності</span></label>
+      <label><input type="checkbox" id="showShots" checked><span>Постріли</span></label>
+      <label title="Куди дивляться гравці"><input type="checkbox" id="showVision"><span>Огляд</span></label>
+      <label title="Сліди руху за останні 5 с"><input type="checkbox" id="showTrails"><span>Шляхи</span></label>
+      <label title="Назви місць на мапі"><input type="checkbox" id="showCallouts"><span>Місця</span></label>
+    </div>
+    <div id="empty" hidden></div>
+    <div id="tooltip" hidden></div>
+    <div id="mapStatus"></div>
+  </main>
+
+  <footer id="controls">
+    <div id="rounds"></div>
+    <div id="transport">
+      <button id="prevRound" title="Попередній раунд ( [ )">‹</button>
+      <button id="play" title="Пуск / пауза (пробіл), ← → — на 5 с">▶</button>
+      <button id="nextRound" title="Наступний раунд ( ] )">›</button>
+      <div id="seekWrap">
+        <div id="marks"></div>
+        <input id="seek" type="range" min="0" max="1000" value="0" step="1">
+      </div>
+      <select id="speed" title="Швидкість">
+        <option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option>
+        <option value="2">2x</option>
+        <option value="4">4x</option>
+        <option value="8">8x</option>
+      </select>
+    </div>
+  </footer>
+
+  <aside id="sidebar" hidden>
+    <div class="brand">VRF Viewer <button id="menuClose" title="Закрити">✕</button></div>
+    <div class="hint" id="indexHint"></div>
+    <ul id="replayList"></ul>
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" accept=".js,.json" hidden>
+      Перетягни сюди файл з папки <code>data</code> або натисни, щоб вибрати
+    </label>
+  </aside>
+</div>
+
+<script src="panels.js"></script>
+<script src="viewer.js"></script>
+<script src="../data/names.js"></script>
+<script src="../data/index.js" onerror="vrfIndexMissing()"></script>
+</body>
+</html>
