@@ -1,0 +1,12 @@
+#empty { display: none !important; }
+#start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px; text-align: center; background: var(--bg); color: var(--muted); font-size: 14px; }
+#start h1 { margin: 0; color: var(--text); font-size: 24px; }
+#start p { max-width: 520px; }
+#start b { color: var(--text); }
+#start a { color: var(--blue); }
+#start button { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; }
+#start #choose { background: var(--accent); border: 0; color: #fff; font-weight: 600; font-size: 15px; padding: 10px 22px; }
+#webStatus { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 4px 12px; border-radius: 6px; background: var(--panel2); z-index: 2; }
+#webStatus:empty { display: none; }
+#canvasWrap:has(#start:not([hidden])) + #controls { display: none; }
+#canvasWrap:has(#start:not([hidden])) #langBtn { top: 8px; }
