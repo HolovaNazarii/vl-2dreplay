@@ -29,6 +29,18 @@ const CAST_SHOWN = 2.5;       // seconds an ability stays next to its caster
 const HIDDEN_OBJECTS = /TrajectoryWarning|SecondWire|SmokeManager|ForceProxy|Spline|MotherNode|ConcussPulse|UltPulse$|CableDeployer|_Segment$/;
 // Besides smokes and fire, these also show how long they will stay.
 const TIMED_OBJECTS = /FlameWallManager|Wall_Fortifying$|Killjoy_X_Bomb|OrbitalStrike|LevitateZone|E_SuppressionPulse/;
+// Objects that outlive their effect in the replay: the game removes them a few seconds after the fire or slow is gone.
+// Seconds from the moment the object appears (on landing), per the VALORANT wiki for patch 13.11.
+// Smokes are not here: their objects end when the smoke does.
+const EFFECT_SECONDS = [
+  [/Sarge_Q_Molotov/, 8],          // Brimstone, Incendiary (object: 11 s)
+  [/Phoenix_MolotovFire/, 4],      // Phoenix, Hot Hands (7.2 s)
+  [/Deadeye_E_Slow/, 4],           // Chamber, Trademark slow field (7 s)
+  [/Pandemic_AcidMolotov/, 6.5],   // Viper, Snake Bite (7.5 s)
+  [/Phoenix_Q_FlameWall/, 8.7],    // Phoenix, Blaze: 8 s after the wall is drawn (10.7 s)
+  [/Sarge_X_OrbitalStrike/, 5.75], // Brimstone, Orbital Strike: 2 s wind-up + 3 s + 0.75 s fade (9.3 s)
+  [/Paprika_X_LevitateZone/, 6],   // Hush, Suspension (7 s)
+];
 const MINOR_OBJECTS = { HealPool: 'душа', Reclaim_Orb: 'куля для підбору', X_Markers: 'зірка', Wall_Segment: 'секція стіни' };
 const FALLBACK_MAPS = {
   Ascent: 'Ascent', Duality: 'Bind', Triad: 'Haven', Bonsai: 'Split', Port: 'Icebox', Foxtrot: 'Breeze',
@@ -256,6 +268,8 @@ function onData(d) {
   for (const a of timed) {
     const l = lives[a.name];
     a.until = a.cut && l ? Math.max(a.end, a.t + l[l.length >> 1]) : a.end;
+    const effect = EFFECT_SECONDS.find(([re]) => re.test(a.name))?.[1];
+    if (effect) { a.until = Math.min(a.until, a.t + effect); a.end = Math.min(a.end, a.until); }
   }
   // Lines: Phoenix's and Viper's walls follow their projectile, Cypher's wire joins two anchors.
   const lines = [];
