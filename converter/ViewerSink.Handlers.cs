@@ -36,6 +36,7 @@ internal sealed partial class ViewerSink
             T = s.TimeSeconds,
             X = Num(json["location"]?["x"]),
             Y = Num(json["location"]?["y"]),
+            Yaw = s.Rotation is null ? null : Num(json["rotation"]?["yaw"]),
         };
     }
 
@@ -92,6 +93,7 @@ internal sealed partial class ViewerSink
             if (inst != 0) ab.OwnerChar = inst;
         }
 
+        OnShapeExport(g);
         OnStatsExport(g);
         OnAbilityExport(g, path);
         OnStateExport(g, path);
@@ -100,6 +102,7 @@ internal sealed partial class ViewerSink
     private void OnRpc(RpcReceived r)
     {
         var t = r.TimeSeconds;
+        OnShapeRpc(r);
         switch (r.FunctionName)
         {
             case "ClientRoundStart":

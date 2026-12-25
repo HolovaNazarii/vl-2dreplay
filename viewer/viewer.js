@@ -4,7 +4,6 @@
 
 const API = 'https://valorant-api.com/v1';
 const COLORS = { Blue: '#4a9eff', Red: '#f0a02e', '?': '#9aa3ad' };
-const SMOKE_RADIUS = 450;     // world units, roughly a VALORANT smoke
 const SPIKE_TIME = 45, ROUND_TIME = 100;
 
 const FALLBACK_AGENTS = {
@@ -26,20 +25,22 @@ const KEY_TO_API = { C: 'Grenade', Q: 'Ability1', E: 'Ability2', X: 'Ultimate' }
 const CAST_SHOWN = 2.5;       // seconds an ability stays next to its caster
 
 // Helper objects that would only add noise next to the ability they belong to.
-const HIDDEN_OBJECTS = /TrajectoryWarning|SecondWire|SmokeManager|ForceProxy|Spline|MotherNode|ConcussPulse|UltPulse$|CableDeployer|_Segment$/;
+const HIDDEN_OBJECTS = /TrajectoryWarning|SecondWire|SmokeManager|ForceProxy|Spline|MotherNode|ConcussPulse|UltPulse$|CableDeployer|_Segment$|^Laser_|^Path_|SoundSensor_SweetSpot|Nox_Wall$|Pine_Q_Tether/;
 // Besides smokes and fire, these also show how long they will stay.
 const TIMED_OBJECTS = /FlameWallManager|Wall_Fortifying$|Killjoy_X_Bomb|OrbitalStrike|LevitateZone|E_SuppressionPulse/;
 // Objects that outlive their effect in the replay: the game removes them a few seconds after the fire or slow is gone.
-// Seconds from the moment the object appears (on landing), per the VALORANT wiki for patch 13.11.
+// Seconds from the moment the object appears: the last damage it dealt in our replays (13.08–13.11), otherwise the VALORANT wiki.
+// Most fields also tell when they start to fade (shape.fade); then the earlier of the two counts.
 // Smokes are not here: their objects end when the smoke does.
 const EFFECT_SECONDS = [
   [/Sarge_Q_Molotov/, 8],          // Brimstone, Incendiary (object: 11 s)
-  [/Phoenix_MolotovFire/, 4],      // Phoenix, Hot Hands (7.2 s)
-  [/Deadeye_E_Slow/, 4],           // Chamber, Trademark slow field (7 s)
+  [/Phoenix_MolotovFire/, 4.5],    // Phoenix, Hot Hands (7.2 s)
   [/Pandemic_AcidMolotov/, 6.5],   // Viper, Snake Bite (7.5 s)
-  [/Phoenix_Q_FlameWall/, 8.7],    // Phoenix, Blaze: 8 s after the wall is drawn (10.7 s)
+  [/Phoenix_Q_FlameWall/, 10],     // Phoenix, Blaze: up to 2 s of drawing + 8 s (10.7 s)
+  [/Aggrobot_C_ExplodeyPatch/, 3.5], // Gekko, Mosh Pit: ends with the explosion (5 s)
   [/Sarge_X_OrbitalStrike/, 5.75], // Brimstone, Orbital Strike: 2 s wind-up + 3 s + 0.75 s fade (9.3 s)
   [/Paprika_X_LevitateZone/, 6],   // Hush, Suspension (7 s)
+  [/Grenadier_E_SuppressionPulse/, 9], // KAY/O, ZERO/point: 1 s of wind-up + 8 s of suppression (15 s)
 ];
 const MINOR_OBJECTS = { HealPool: 'душа', Reclaim_Orb: 'куля для підбору', X_Markers: 'зірка', Wall_Segment: 'секція стіни' };
 const FALLBACK_MAPS = {
@@ -52,6 +53,7 @@ const S = {
   index: [], data: null, t: 0, playing: false, speed: 1, ri: 0,
   view: { k: 1, ox: 0, oy: 0 }, base: 600, mapInfo: null, mapImg: null, bounds: null,
   api: { maps: null, agents: null, weapons: null }, me: store('vrf.me'), hits: [], lastFrame: 0, panelSig: '',
+  follow: null, zoomTo: 0,   // player the camera follows; zoom it is still moving to
 };
 
 function store(key, value) {
@@ -82,8 +84,8 @@ async function loadApi() {
   const [maps, agents, weapons, tiers] = await Promise.all([
     apiGet('/maps', 'vrf.api.maps'),
     apiGet('/agents?isPlayableCharacter=true', 'vrf.api.agents'),
-    apiGet('/weapons', 'vrf.api.weapons', (list) => list.map((w) => ({
-      name: w.displayName, icon: w.killStreamIcon, dir: w.assetPath.split('/').slice(-3, -1).join('/'),   // "Rifles/AK"
+    apiGet('/weapons', 'vrf.api.weapons2', (list) => list.map((w) => ({
+      name: w.displayName, icon: w.killStreamIcon, cost: w.shopData?.cost ?? 0, dir: w.assetPath.split('/').slice(-3, -1).join('/'),   // "Rifles/AK"
     }))),
     apiGet('/competitivetiers', 'vrf.api.tiers', (sets) => sets.at(-1).tiers.map((x) => ({ tier: x.tier, name: titleCase(x.tierName), icon: x.smallIcon }))),
   ]);
@@ -167,7 +169,19 @@ function reload(name) {
 window.vrfIndexMissing = () => {
   $('indexHint').innerHTML = L('Список реплеїв ще не створено. Запусти <code>vrf.cmd</code> у папці інструмента.');
 };
-window.vrfData = (d) => onData(d);
+window.vrfData = (d) => (document.currentScript?.onReplay ?? onData)(d);
+
+// Reads a replay without showing it. The website replaces this function.
+function readReplay(id) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = `../data/${encodeURIComponent(id)}.js`;
+    s.onReplay = resolve;
+    s.onload = () => { s.remove(); reject(new Error('empty')); };   // no effect once resolved
+    s.onerror = () => { s.remove(); reject(new Error(s.src)); };
+    document.body.appendChild(s);
+  });
+}
 
 function fmtDate(iso) {
   const d = new Date(iso);
@@ -217,11 +231,12 @@ function openReplay(id) {
   document.body.appendChild(s);
 }
 
-function loadFromText(text) {
-  let body = text.trim();
+function parseReplay(text) {
+  let body = text.replace(/^\uFEFF/, '').trim();
   if (body.startsWith('vrfData(')) body = body.slice(8, body.lastIndexOf(')'));
-  onData(JSON.parse(body));
+  return JSON.parse(body);
 }
+function loadFromText(text) { onData(parseReplay(text)); }
 
 function unpackTrack(arr) {
   const n = Math.floor((arr?.length || 0) / 4);
@@ -249,8 +264,8 @@ function onData(d) {
   for (const k of kills) k.victim?.deaths.push(k);
   for (const [t, revived] of d.revives || []) byId.get(revived)?.revives.push(t);
   const abilities = (d.abilities || []).filter((a) => !HIDDEN_OBJECTS.test(a[3]))
-    .map(([t, end, dev, name, x, y, owner, slot]) => ({
-      t, end: Math.max(end, t + 1.5), dev, name, x, y, owner: byId.get(owner), key: abilityKey(dev, slot),
+    .map(([t, end, dev, name, x, y, owner, slot, , shape]) => ({
+      t, fade: shape?.fade, end: Math.max(end, t + 1.5), dev, name, x, y, owner: byId.get(owner), key: abilityKey(dev, slot),
       minor: Object.keys(MINOR_OBJECTS).find((m) => name.includes(m)), area: areaOf(name),
       timed: !!areaOf(name) || TIMED_OBJECTS.test(name),
     }));
@@ -268,22 +283,13 @@ function onData(d) {
   for (const a of timed) {
     const l = lives[a.name];
     a.until = a.cut && l ? Math.max(a.end, a.t + l[l.length >> 1]) : a.end;
-    const effect = EFFECT_SECONDS.find(([re]) => re.test(a.name))?.[1];
-    if (effect) { a.until = Math.min(a.until, a.t + effect); a.end = Math.min(a.end, a.until); }
-  }
-  // Lines: Phoenix's and Viper's walls follow their projectile, Cypher's wire joins two anchors.
-  const lines = [];
-  for (const [t, end, , name, x, y, owner] of d.abilities || []) {
-    if (/FlameWallManager|SmokeScreenManager/.test(name)) {
-      const pr = projectiles.find((p) => p.owner?.id === owner && /FlameWall|SmokeScreen/.test(p.name) && Math.abs(p.t - t) < 1.5);
-      if (pr) lines.push({ t, end, owner: byId.get(owner), track: pr.track, wide: true });
-    } else if (/TripWire_SecondWire/.test(name)) {
-      const a = d.abilities.find((b) => b[6] === owner && /TripWire$/.test(b[3]) && Math.abs(b[0] - t) < 0.2);
-      if (a) lines.push({ t, end, owner: byId.get(owner), track: { t: [t, t], x: [a[4], x], y: [a[5], y] } });
-    }
+    const effect = Math.min(EFFECT_SECONDS.find(([re]) => re.test(a.name))?.[1] ?? Infinity, a.fade ?? Infinity);
+    if (effect < Infinity) { a.until = Math.min(a.until, a.t + effect); a.end = Math.min(a.end, a.until); }
   }
   const casts = (d.casts || []).map(([t, ps, slot]) => ({ t, p: byId.get(ps), key: abilityKey(byId.get(ps)?.dev, slot) }));
   const pawns = (d.pawns || []).map((p) => ({ ...p, owner: byId.get(p.owner), key: abilityKey(p.dev, p.slot), track: unpackTrack(p.track) }));
+  const ranges = buildRanges(d, abilities, projectiles, pawns, byId);
+  const shapes = buildShapes(d, abilities, projectiles, pawns, byId);
   // Chamber's Headhunter has no charges in the replay; a burst of its shots counts as one use.
   const lastShot = new Map();
   for (const [t, ps, , , , , w] of d.shots || []) {
@@ -293,9 +299,12 @@ function onData(d) {
   }
   casts.sort((a, b) => a.t - b.t);
   const shots = (d.shots || []).map(([t, ps, x, y, dx, dy, w]) => ({ t, p: byId.get(ps), x, y, dx, dy, w }));
+  const damage = (d.damage || []).map(([t, victim, ps, amount, fatal, head]) => ({ t, victim: byId.get(victim), p: byId.get(ps), amount, fatal, head }))
+    .filter((g) => g.victim && g.amount > 0);
   const carrier = (d.carrier || []).map(([t, kind, ps]) => ({ t, kind, p: byId.get(ps) }));
 
-  S.data = { ...d, players, byId, kills, abilities, pawns, projectiles, lines, casts, shots, shotT: Float64Array.from(shots, (s) => s.t), carrier };
+  S.follow = S.data?.id === d.id ? byId.get(S.follow?.id) ?? null : null;
+  S.data = { ...d, damage, damageT: Float64Array.from(damage, (g) => g.t), players, byId, kills, abilities, ranges, pawns, projectiles, shapes, casts, shots, shotT: Float64Array.from(shots, (s) => s.t), carrier };
   S.ri = 0;
   S.t = d.rounds[0]?.start ?? 0;
   S.playing = false;
@@ -324,14 +333,6 @@ window.addEventListener('langchange', () => {
   applyMap();
   buildPanels();
 });
-
-// Approximate radius (world units) of things that cover an area.
-function areaOf(name) {
-  if (/Wushu_4_Smoke/.test(name)) return { r: 335, smoke: true };
-  if (/Q_Cage$/.test(name)) return { r: 370, smoke: true };
-  if (/smoke(?!ScreenManager)/i.test(name)) return { r: SMOKE_RADIUS, smoke: true };
-  return /^Patch_/.test(name) ? { r: 450 } : null;
-}
 
 function computeBounds() {
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -474,7 +475,40 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
+// Middle of the free part of the map area: the teams are on the right.
+function viewCenter() {
+  const { width, height } = canvas.getBoundingClientRect();
+  return [(width - Math.min(400, width / 3)) / 2, height / 2];
+}
+
+function zoomAt(mx, my, k) {
+  const ratio = k / S.view.k;
+  S.view.ox = mx - (mx - S.view.ox) * ratio;
+  S.view.oy = my - (my - S.view.oy) * ratio;
+  S.view.k = k;
+}
+
+// The same player again, or nobody, frees the camera.
+function follow(p) {
+  S.follow = p && p !== S.follow ? p : null;
+  S.zoomTo = S.follow ? Math.max(2.2, S.view.k) : 0;
+}
+
+function moveCamera(dt) {
+  const pos = S.follow && posAt(S.follow.track, S.t);
+  if (!pos) return;
+  const f = 1 - Math.exp(-dt * 6 * Math.max(1, S.speed)), [cx, cy] = viewCenter();
+  if (S.zoomTo) {
+    zoomAt(cx, cy, S.view.k + (S.zoomTo - S.view.k) * f);
+    if (Math.abs(S.zoomTo - S.view.k) < 0.01) S.zoomTo = 0;
+  }
+  const [x, y] = toScreen(pos.x, pos.y);
+  S.view.ox += (cx - x) * f;
+  S.view.oy += (cy - y) * f;
+}
+
 function resetView() {
+  follow(null);
   const { width, height } = canvas.getBoundingClientRect();
   const panel = Math.min(400, width / 3);   // teams on the right
   S.base = Math.max(100, Math.min(width - panel, height - 34));
@@ -648,16 +682,14 @@ function draw() {
     }
   }
 
+  if ($('showRanges').checked) drawRanges(t, r);
+
   // placed abilities: covered area + icon of the ability
   if ($('showUtil').checked) {
-    for (const l of S.data.lines) {
-      if (l.t > t || l.end < t || l.t < r.start - 1) continue;
-      ctx.strokeStyle = hexA(teamColor(l.owner?.team), l.wide ? 0.6 : 0.8); ctx.lineWidth = l.wide ? Math.max(4, unitsToPx(90)) : 1.5;
-      drawLine(l.track, t);
-    }
+    drawShapes(t, r);
     const active = S.data.abilities.filter((a) => a.t <= t && a.end >= t && a.t >= r.start - 1 && onMap(a.x, a.y));
     for (const a of active) {
-      if (!a.area) continue;
+      if (!a.area || a.cells) continue;   // the replay knows the real outline
       const [x, y] = toScreen(a.x, a.y);
       const col = teamColor(a.owner?.team);
       ctx.fillStyle = a.area.smoke ? 'rgba(214,219,230,.6)' : hexA(col, 0.25);
@@ -671,6 +703,7 @@ function draw() {
       const [x, y] = toScreen(a.x, a.y);
       const col = teamColor(a.owner?.team);
       const who = a.owner?.name ?? agentName(a.dev);
+      if (a.minor === 'Wall_Segment') continue;   // drawn in its real size
       if (a.minor || !a.key) {
         ctx.fillStyle = hexA(col, 0.85); ctx.fillRect(x - 3, y - 3, 6, 6);
         S.hits.push({ x, y, r: 6, text: `${who}: ${L(MINOR_OBJECTS[a.minor] ?? 'здібність')}` });
@@ -687,7 +720,7 @@ function draw() {
       }
       const info = drawAbility(a.dev, a.key, x, y, 11, col);
       if (left) timers.push([x, y + 16, left]);
-      S.hits.push({ x, y, r: 12, text: `${who}: ${info.name} (${a.key})${left ? ` · ${L('ще {} с', left)}` : ''}` });
+      S.hits.push({ x, y, r: 12, text: `${who}: ${info.name} (${a.key})${left ? ` · ${L('ще {} с', left)}` : ''}${rangeNote(a, t)}` });
     }
 
     // grenades, flashes, arrows in flight, then a short ring where they ended
@@ -750,6 +783,20 @@ function draw() {
       const [x2, y2] = toScreen(s.x + s.dx * 1800, s.y + s.dy * 1800);
       ctx.strokeStyle = `rgba(255,236,150,${0.8 * a})`; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    }
+  }
+
+  // damage: a line from the attacker, and the sum of the last second next to the victim
+  const hurt = new Map();
+  if ($('showShots').checked) {
+    for (let i = lowerBound(S.data.damageT, t - 1); i < S.data.damage.length && S.data.damage[i].t <= t; i++) {
+      const g = S.data.damage[i], age = t - g.t, sum = hurt.get(g.victim) ?? { n: 0, head: 0 };
+      sum.n += g.amount; sum.head ||= g.head; sum.age = age;
+      hurt.set(g.victim, sum);
+      const a = age < 0.5 && g.p && g.p !== g.victim && !g.fatal && posAt(g.p.track, g.t), b = a && posAt(g.victim.track, g.t);
+      if (!b || !onMap(a.x, a.y) || !onMap(b.x, b.y)) continue;
+      ctx.strokeStyle = hexA(teamColor(g.p.team), 0.8 * (1 - age / 0.5)); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(...toScreen(a.x, a.y)); ctx.lineTo(...toScreen(b.x, b.y)); ctx.stroke();
     }
   }
 
@@ -828,7 +875,7 @@ function draw() {
     if (sp.carrier === p) { ctx.fillStyle = '#ff5252'; ctx.beginPath(); ctx.arc(x + R * 0.8, y + R * 0.8, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
     plates.push({ p, x, y: y - R - (showNames ? 20 : 14), col, hp: healthAt(p, t), gun: gunIcon(p, valueAt(p.state.gun, t))?.icon, alpha: ctx.globalAlpha });
     ctx.globalAlpha = 1;
-    S.hits.push({ x, y, r: R + 2, text: `${p.name}${isMe ? ` (${L('ти')})` : ''}${blind ? ` · ${L(blind.kind === 'near' ? 'обмежений зір' : 'засліплений')}` : ''}${stale ? ` · ${L('немає даних')}` : ''}` });
+    S.hits.push({ x, y, r: R + 2, p, text: `${p.name}${isMe ? ` (${L('ти')})` : ''}${blind ? ` · ${L(blind.kind === 'near' ? 'обмежений зір' : 'засліплений')}` : ''}${stale ? ` · ${L('немає даних')}` : ''}` });
   }
 
   // abilities just used, lined up next to whoever used them
@@ -850,6 +897,27 @@ function draw() {
   }
   for (const [x, y, left] of timers) label(String(left), x, y, '#fff', 13);
   drawPlates(plates, timers, showNames);
+  for (const [p, { n, head, age }] of hurt) {
+    const pos = posAt(p.track, t);
+    if (!pos || !onMap(pos.x, pos.y)) continue;
+    const [x, y] = toScreen(pos.x, pos.y);
+    ctx.globalAlpha = Math.min(1, (1 - age) * 3);
+    label(`−${n}`, x - 32, y, head ? '#ffd54a' : '#ff7b7b', 13);
+    ctx.globalAlpha = 1;
+  }
+  if (k > 1.05) shadeEdges(width, height);
+}
+
+// A zoomed map reaches under the texts at the edges: darken it there.
+function shadeEdges(width, height) {
+  const shade = (x0, y0, x1, y1, w, h, x = 0) => {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, 'rgba(11,17,24,.94)'); g.addColorStop(0.6, 'rgba(11,17,24,.8)'); g.addColorStop(1, 'rgba(11,17,24,0)');
+    ctx.fillStyle = g; ctx.fillRect(x, 0, w, h);
+  };
+  shade(width, 0, width - 460, 0, 460, height, width - 460);
+  shade(0, 0, 190, 0, 190, height);
+  shade(0, 0, 0, 56, width, 56);
 }
 
 function lowerBound(arr, v) {
@@ -896,6 +964,7 @@ function frame(now) {
     const span = Math.max(0.001, roundEnd(rr) - rr.start);
     if (document.activeElement !== $('seek')) $('seek').value = String(Math.round(((S.t - rr.start) / span) * 1000));
     renderPanels();
+    moveCamera(dt);
   }
   draw();
   requestAnimationFrame(frame);
@@ -905,7 +974,17 @@ function frame(now) {
 $('play').onclick = () => S.data && setPlaying(!S.playing);
 $('prevRound').onclick = () => S.data && gotoRound(S.ri - 1);
 $('nextRound').onclick = () => S.data && gotoRound(S.ri + 1);
-$('speed').onchange = (e) => { S.speed = Number(e.target.value); };
+$('speed').onchange = (e) => { S.speed = Number(e.target.value); store('vrf.speed', e.target.value); };
+if (store('vrf.speed')) { $('speed').value = store('vrf.speed'); S.speed = Number($('speed').value) || 1; }
+
+// What is shown on the map is remembered.
+{
+  const saved = (() => { try { return JSON.parse(store('vrf.toggles') || '{}'); } catch { return {}; } })();
+  for (const b of document.querySelectorAll('#toggles input')) {
+    b.checked = saved[b.id] ?? b.checked;
+    b.onchange = () => { saved[b.id] = b.checked; store('vrf.toggles', JSON.stringify(saved)); };
+  }
+}
 $('seek').oninput = (e) => {
   if (!S.data) return;
   const r = round();
@@ -914,46 +993,55 @@ $('seek').oninput = (e) => {
 };
 
 window.addEventListener('keydown', (e) => {
-  if (!S.data || e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+  if (!S.data || e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
   if (e.code === 'Space') { e.preventDefault(); setPlaying(!S.playing); }
   else if (e.code === 'ArrowLeft') seek(S.t - (e.shiftKey ? 1 : 5));
   else if (e.code === 'ArrowRight') seek(S.t + (e.shiftKey ? 1 : 5));
   else if (e.code === 'BracketLeft') gotoRound(S.ri - 1);
   else if (e.code === 'BracketRight') gotoRound(S.ri + 1);
   else if (e.code === 'KeyR') resetView();
+  else if (e.code === 'KeyF') follow(S.data.players.find((p) => p.subject && p.subject === S.me) ?? S.follow);
+  else if (e.code === 'Escape') follow(null);
+  else if (/^Digit\d$/.test(e.code)) { const p = S.data.order[(Number(e.code[5]) + 9) % 10]; if (p) follow(p); }
 });
 
 $('menuBtn').onclick = () => { $('sidebar').hidden = !$('sidebar').hidden; };
 $('menuClose').onclick = () => { $('sidebar').hidden = true; };
+$('followBtn').onclick = () => { follow(null); $('followBtn').blur(); };
 
 // pan & zoom
 let drag = null;
+const hitAt = (mx, my, hits) => hits.map((h) => [Math.hypot(h.x - mx, h.y - my), h]).filter(([d, h]) => d <= h.r).sort((a, b) => a[0] - b[0])[0]?.[1];
 canvas.addEventListener('mousedown', (e) => { drag = { x: e.clientX, y: e.clientY, ox: S.view.ox, oy: S.view.oy }; canvas.classList.add('dragging'); });
-window.addEventListener('mouseup', () => { drag = null; canvas.classList.remove('dragging'); });
+window.addEventListener('mouseup', (e) => {
+  if (drag && !drag.moved) {   // a click, not a drag
+    const rect = canvas.getBoundingClientRect(), hit = hitAt(e.clientX - rect.left, e.clientY - rect.top, S.hits.filter((h) => h.p));
+    if (hit) follow(hit.p);
+  }
+  drag = null; canvas.classList.remove('dragging');
+});
 window.addEventListener('mousemove', (e) => {
-  if (drag) { S.view.ox = drag.ox + e.clientX - drag.x; S.view.oy = drag.oy + e.clientY - drag.y; }
+  if (drag && !drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) {
+    drag.moved = true;
+    follow(null);
+    drag.ox = S.view.ox + drag.x - e.clientX; drag.oy = S.view.oy + drag.y - e.clientY;   // the camera may have moved since the press
+  }
+  if (drag?.moved) { S.view.ox = drag.ox + e.clientX - drag.x; S.view.oy = drag.oy + e.clientY - drag.y; }
   const rect = canvas.getBoundingClientRect();
   const mx = e.clientX - rect.left, my = e.clientY - rect.top;
   const tip = $('tooltip');
   if (drag || mx < 0 || my < 0 || mx > rect.width || my > rect.height) { tip.hidden = true; return; }
-  let best = null, bestD = Infinity;
-  for (const h of S.hits) {
-    const d = Math.hypot(h.x - mx, h.y - my);
-    if (d <= h.r && d < bestD) { best = h; bestD = d; }
-  }
+  const best = hitAt(mx, my, S.hits);
   tip.hidden = !best;
   if (best) { tip.textContent = best.text; tip.style.left = `${mx + 14}px`; tip.style.top = `${my + 10}px`; }
 });
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
   const rect = canvas.getBoundingClientRect();
-  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-  const f = Math.exp(-e.deltaY * 0.0015);
-  const k = Math.max(0.5, Math.min(8, S.view.k * f));
-  const ratio = k / S.view.k;
-  S.view.ox = mx - (mx - S.view.ox) * ratio;
-  S.view.oy = my - (my - S.view.oy) * ratio;
-  S.view.k = k;
+  const at = S.follow ? viewCenter() : [e.clientX - rect.left, e.clientY - rect.top];
+  S.zoomTo = 0;
+  zoomAt(...at, Math.max(0.5, Math.min(8, S.view.k * Math.exp(-e.deltaY * 0.0015))));
 }, { passive: false });
 canvas.addEventListener('dblclick', resetView);
 
@@ -975,7 +1063,8 @@ window.addEventListener('hashchange', () => {
   if (id && id !== S.data?.id && S.index.some((r) => r.id === id)) openReplay(id);
 });
 
-window.addEventListener('resize', () => { resize(); if (S.data) resetView(); });
+// Also fires when the round strip appears and takes some of the height.
+new ResizeObserver(() => { resize(); if (S.data) resetView(); }).observe($('canvasWrap'));
 resize();
 resetView();
 loadApi();

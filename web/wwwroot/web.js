@@ -34,6 +34,8 @@ openReplay = async (id) => {
   if (text) loadFromText(text);
 };
 
+readReplay = async (id) => parseReplay(await stored('replay', 'readonly', (s) => s.get(id)));
+
 // ---------- nicknames ----------
 const foundBefore = () => { try { return JSON.parse(store('vrf.found') || '{}'); } catch { return {}; } };
 function addNames(names) {

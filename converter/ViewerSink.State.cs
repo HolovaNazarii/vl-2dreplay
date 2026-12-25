@@ -75,7 +75,11 @@ internal sealed partial class ViewerSink
     private JsonObject BuildState(JsonArray kills)
     {
         var series = new Dictionary<uint, Dictionary<string, List<(float T, JsonNode V)>>>();
-        foreach (var (t, who, key, value) in _state) Add(PsOfAny(who), key, t, value);
+        foreach (var (t, who, key, value) in _state)
+        {
+            if (key == "hp" && !IsPlayerBody(who)) continue;   // health of the player's utility, not of the player
+            Add(PsOfAny(who), key, t, value);
+        }
         // Armour is lost on death and when sides switch (and in every overtime round).
         foreach (var k in kills) Add(k!["v"]!.GetValue<uint>(), "armor", Num(k["t"]) + 0.02f, 0);
         foreach (var r in _rounds.Where(r => r.Index == 12 || r.Index >= 24))

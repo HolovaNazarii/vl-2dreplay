@@ -134,7 +134,7 @@ code { background: var(--panel2); padding: 0 4px; border-radius: 3px; }
 #stats th:first-child, #stats td:first-child { text-align: left; }
 #stats th b { margin-left: 4px; color: var(--tc); font-size: 15px; }
 #stats td { border-top: 1px solid var(--line); font-weight: 600; }
-#stats td:nth-child(3) { background: var(--panel2); }
+#stats .players td:nth-child(3) { background: var(--panel2); }
 #stats .who > * { vertical-align: middle; }
 #stats .who .face { width: 28px; height: 28px; margin-right: 8px; }
 #stats .who small { margin-left: 5px; color: var(--muted); font-weight: 400; }
@@ -145,3 +145,42 @@ code { background: var(--panel2); padding: 0 4px; border-radius: 3px; }
 
 #langBtn { position: absolute; left: 10px; top: 92px; padding: 3px 10px; border-radius: 6px; color: var(--muted); font-size: 12px; z-index: 2; }
 #langBtn:hover { background: var(--panel2); color: var(--text); }
+
+/* notes under the clock: whom the camera follows, how the round ended */
+#notes { position: absolute; top: 36px; left: calc((100% - min(400px, 100% / 3)) / 2); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 2; pointer-events: none; }
+#followBtn { padding: 3px 12px; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; font-size: 12px; pointer-events: auto; }
+#roundCard { padding: 7px 16px 8px; border: 1px solid var(--line); border-radius: 10px; background: rgba(11,17,24,.88); text-align: center; font-size: 12px; white-space: nowrap; }
+#roundCard .title { font-size: 14px; }
+.team-head { width: auto; min-width: 184px; max-width: 300px; }
+.team-head small { white-space: nowrap; }
+.pill .cam { font-size: 15px; line-height: 1; }
+.player.followed .pill { box-shadow: 0 0 0 2px var(--accent); }
+.player.followed .cam { display: block; color: #fff; }
+
+/* what each team has bought, on the round strip */
+#rounds button { position: relative; }
+#rounds button i { position: absolute; left: 4px; right: 4px; bottom: 2px; height: 2px; border-radius: 1px; background: linear-gradient(to right, var(--tc) var(--w), transparent var(--w)); opacity: .75; }
+#rounds button i:first-of-type { bottom: auto; top: 2px; }
+
+/* tabs of the statistics window */
+#stats { min-width: min(720px, 96vw); }
+#stats header { gap: 20px; }
+#statsTabs { display: flex; gap: 4px; }
+#statsTabs button { padding: 4px 12px; border-radius: 6px; color: var(--muted); font-weight: 600; font-size: 14px; }
+#statsTabs button:hover { color: var(--text); background: var(--panel2); }
+#statsTabs button.active { color: #fff; background: var(--accent); }
+#stats .hint { margin: 0 0 10px; }
+#stats table { width: 100%; }
+#stats thead th { background: none; vertical-align: bottom; }
+#stats .cut { max-width: 92px; overflow: hidden; text-overflow: ellipsis; }
+#stats .left { text-align: left; }
+#stats td small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; }
+#stats .rounds td { padding-block: 4px; }
+#stats .rounds tbody tr { cursor: pointer; }
+#stats .rounds tbody tr:hover, #stats .rounds .now { background: var(--panel2); }
+#stats .used img { width: 18px; height: 18px; margin-right: 6px; vertical-align: middle; opacity: .8; }
+#stats .used span { vertical-align: middle; }
+#stats .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+#stats .filters select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); }
+#stats canvas { display: block; width: min(640px, 100%, calc(94vh - 150px)); margin: 0 auto 8px; border-radius: 8px; background: var(--bg); }
+#stats canvas + .hint { margin: 0; text-align: center; }

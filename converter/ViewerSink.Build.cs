@@ -36,7 +36,8 @@ internal sealed partial class ViewerSink
                 s["equippable"]?["name"]?.GetValue<string>() ?? ""));
         }
 
-        foreach (var d in _damage)
+        // Players only: destroyed utility (Skye's dog, Sova's drone...) also reports damage.
+        foreach (var d in _damage.Where(d => IsPlayerBody(Ref(d["Character"]))))
         {
             replay.Damage.Add(new JsonArray(
                 R(Num(d["__t"])), PsOfChar(Ref(d["Character"])), Ref(d["DamagerPlayerState"]),
@@ -47,10 +48,13 @@ internal sealed partial class ViewerSink
 
         foreach (var ab in _abilities.Values.Where(a => !IsMovingPawn(a.Guid)).OrderBy(a => a.T))
         {
-            replay.Abilities.Add(new JsonArray(
+            var row = new JsonArray(
                 R(ab.T), ab.End is { } e ? R(e) : R(_lastTime), ab.Dev, ab.Name,
-                (int)ab.X, (int)ab.Y, OwnerOf(ab), ab.Slot));
+                (int)ab.X, (int)ab.Y, OwnerOf(ab), ab.Slot, ab.Yaw is { } yaw ? MathF.Round(yaw, 1) : null);
+            if (ab.Shape is not null) row.Add(ab.Shape);
+            replay.Abilities.Add(row);
         }
+        AddLasers(replay.Abilities);
 
         replay.Pawns = BuildPawns();
         replay.Casts = BuildCasts();

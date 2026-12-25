@@ -26,7 +26,7 @@ internal sealed partial class ViewerSink
             if (ab is not null)
             {
                 end = ab.End ?? end;
-                if (ab.T < c.Track[0].T) foreach (var v in new[] { R(ab.T), (int)ab.X, (int)ab.Y, 0f }) track.Add(v);
+                if (ab.T < c.Track[0].T) foreach (var v in new[] { R(ab.T), (int)ab.X, (int)ab.Y, MathF.Round(ab.Yaw ?? 0) }) track.Add(v);
             }
             foreach (var s in c.Track)
             {

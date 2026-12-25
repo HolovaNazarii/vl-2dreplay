@@ -44,9 +44,11 @@ internal sealed class AbilityObj
     public float T;
     public float? End;
     public float X, Y;
+    public float? Yaw;               // direction it was cast in
     public uint OwnerChar;
     public string Slot = "";         // ability folder: 4, Q, E, X (not always the in-game key)
     public uint UsedAbility;         // ability actor last active for this agent+slot when the object appeared
+    public JsonObject? Shape;        // real outline when the game sends one, see ViewerSink.Shapes.cs
 }
 
 // The equippable a player holds to use an ability; lives for the whole half.

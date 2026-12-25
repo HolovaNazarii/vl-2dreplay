@@ -12,9 +12,13 @@
   <main id="canvasWrap">
     <canvas id="map"></canvas>
     <button id="menuBtn" title="Список реплеїв"><span id="matchTitle">Вибери реплей</span> ▾</button>
-    <button id="statsBtn" title="Таблиця гравців за весь матч">Статистика</button>
+    <button id="statsBtn" title="Гравці, раунди, дуелі, здібності та карта вбивств">Статистика</button>
     <button id="langBtn"></button>
     <div id="clock"></div>
+    <div id="notes">
+      <button id="followBtn" title="Відпустити камеру (Esc)" hidden></button>
+      <div id="roundCard" hidden></div>
+    </div>
     <div id="hud">
       <div id="killfeed"></div>
       <div id="teams">
@@ -25,7 +29,8 @@
     <div id="toggles">
       <label title="Ніки над гравцями (HP і зброя лишаються)"><input type="checkbox" id="showNames" checked><span>Ніки</span></label>
       <label title="Здібності на мапі"><input type="checkbox" id="showUtil" checked><span>Здібності</span></label>
-      <label><input type="checkbox" id="showShots" checked><span>Постріли</span></label>
+      <label title="Як далеко діють здібності: розвідка, вибухи, зони, пастки"><input type="checkbox" id="showRanges" checked><span>Радіуси</span></label>
+      <label title="Постріли та завдана шкода"><input type="checkbox" id="showShots" checked><span>Постріли</span></label>
       <label title="Куди дивляться гравці"><input type="checkbox" id="showVision"><span>Огляд</span></label>
       <label title="Сліди руху за останні 5 с"><input type="checkbox" id="showTrails"><span>Шляхи</span></label>
       <label title="Назви місць на мапі"><input type="checkbox" id="showCallouts"><span>Місця</span></label>
@@ -65,14 +70,18 @@
     </label>
   </aside>
   <dialog id="stats">
-    <header>Статистика матчу <button id="statsClose" title="Закрити">✕</button></header>
+    <header><nav id="statsTabs"></nav><button id="statsClose" title="Закрити">✕</button></header>
     <div id="statsBody"></div>
   </dialog>
 </div>
 
 <script src="lang.js"></script>
 <script src="panels.js"></script>
+<script src="rounds.js"></script>
+<script src="ranges.js"></script>
+<script src="shapes.js"></script>
 <script src="viewer.js"></script>
+<script src="heat.js"></script>
 <script src="stats.js"></script>
 <script src="../data/names.js"></script>
 <script src="../data/index.js" onerror="vrfIndexMissing()"></script>

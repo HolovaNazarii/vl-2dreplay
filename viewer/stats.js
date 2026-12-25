@@ -22,9 +22,8 @@ const STAT_COLUMNS = [
   ['MK', 'Раунди з 3 і більше вбивствами', (s) => s.mk],
 ];
 
-function buildStats() {
-  const box = $('statsBody'), stats = S.data.stats || {}, n = S.data.rounds.length;
-  box.innerHTML = '';
+function playersTab(box) {
+  const stats = S.data.stats || {}, n = S.data.rounds.length;
   if (!S.data.players.some((p) => stats[p.id])) {
     h('p', 'hint', box, L(S.data.stats
       ? 'У цьому реплеї немає статистики.'
@@ -33,7 +32,7 @@ function buildStats() {
       : 'Цей матч оброблено старою версією. Вибери його файл .vrf ще раз, і таблиця з\'явиться.'));
     return;
   }
-  const table = h('table', '', box), first = firstTeam();
+  const table = h('table', 'players', box), first = firstTeam();
   for (const team of [first, first === 'Blue' ? 'Red' : 'Blue']) {
     const body = h('tbody', '', table);
     body.style.setProperty('--tc', teamColor(team));
@@ -56,6 +55,66 @@ function buildStats() {
       for (const [, , value, sign] of STAT_COLUMNS) h('td', sign ? tone(sign(s, n)) : '', row, String(value(s, n)));
     }
   }
+}
+
+// ---------- who killed whom ----------
+function duelsTab(box) {
+  const first = firstTeam(), mine = S.data.players.filter((p) => p.team === first), enemy = S.data.players.filter((p) => p.team !== first);
+  const kills = (a, b) => S.data.kills.filter((k) => k.killer === a && k.victim === b).length;
+  h('p', 'hint', box, L('Скільки разів гравець зліва вбив гравця згори і скільки разів загинув від нього.'));
+  const table = h('table', '', box), head = h('tr', '', h('thead', '', table)), body = h('tbody', '', table);
+  h('th', '', head);
+  for (const e of enemy) { const th = h('th', '', head); face(e.dev, teamColor(e.team), th); h('div', 'cut', th, e.label); }
+  h('th', '', head, L('Разом'));
+  for (const p of mine) {
+    const row = h('tr', p.subject && p.subject === S.me ? 'me' : '', body), who = h('td', 'who', row);
+    row.style.setProperty('--tc', teamColor(first));
+    face(p.dev, teamColor(p.team), who); h('span', '', who, p.label);
+    let k = 0, d = 0;
+    for (const e of enemy) {
+      const a = kills(p, e), b = kills(e, p);
+      k += a; d += b;
+      h('td', tone(a - b), row, `${a} : ${b}`);
+    }
+    h('td', tone(k - d), row, `${k} : ${d}`);
+  }
+}
+
+// ---------- used abilities ----------
+function abilitiesTab(box) {
+  const table = h('table', '', box), first = firstTeam(), n = S.data.rounds.length;
+  for (const team of [first, first === 'Blue' ? 'Red' : 'Blue']) {
+    const body = h('tbody', '', table), head = h('tr', '', body);
+    body.style.setProperty('--tc', teamColor(team));
+    h('th', '', head, teamTitle(team));
+    for (const key of ['C', 'Q', 'E', 'X']) h('th', '', head, key);
+    h('th', '', head, L('За раунд')).title = L('Скільки здібностей гравець використовує в середньому за раунд');
+    for (const p of S.data.players.filter((x) => x.team === team)) {
+      const row = h('tr', p.subject && p.subject === S.me ? 'me' : '', body), who = h('td', 'who', row);
+      face(p.dev, teamColor(team), who); h('span', '', who, p.label);
+      const used = S.data.casts.filter((c) => c.p === p);
+      for (const key of ['C', 'Q', 'E', 'X']) {
+        const info = abilityInfo(p.dev, key), cell = h('td', 'used', row);
+        cell.title = info.name;
+        if (info.icon) h('img', '', cell).src = info.icon;
+        h('span', '', cell, String(used.filter((c) => c.key === key).length));
+      }
+      h('td', '', row, (used.length / n).toFixed(1));
+    }
+  }
+}
+
+// ---------- window ----------
+const STAT_TABS = [['Гравці', playersTab], ['Раунди', roundsTab], ['Дуелі', duelsTab], ['Здібності', abilitiesTab], ['Карта', heatTab]];
+let statTab = 0;
+
+function buildStats() {
+  const nav = $('statsTabs'), box = $('statsBody');
+  nav.innerHTML = box.innerHTML = '';
+  STAT_TABS.forEach(([name], i) => {
+    h('button', i === statTab ? 'active' : '', nav, L(name)).onclick = () => { statTab = i; buildStats(); };
+  });
+  STAT_TABS[statTab][1](box);
 }
 
 $('statsBtn').onclick = () => {

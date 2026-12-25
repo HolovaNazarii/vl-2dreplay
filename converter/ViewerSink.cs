@@ -19,7 +19,7 @@ internal sealed partial class ViewerSink : IReplayEventSink, IRemoteCharacterMov
 
     [GeneratedRegex(@"^Default__(\w+?)_PC_C$")] private static partial Regex PcArchetype();
     [GeneratedRegex(@"^/Game/Characters/(\w+)/S0/")] private static partial Regex AbilityClass();
-    [GeneratedRegex(@"^(GameObject|Zone|Patch|Pawn)_", RegexOptions.IgnoreCase)] private static partial Regex AbilityObject();
+    [GeneratedRegex(@"^(GameObject|Zone|Patch|Pawn|Path)_", RegexOptions.IgnoreCase)] private static partial Regex AbilityObject();
 
     [GeneratedRegex(@"^/Game/Equippables/Guns/(\w+/\w+)/|/Ability_\w+/(?:\w+/)?Gun_")] private static partial Regex GunFolder();
 
