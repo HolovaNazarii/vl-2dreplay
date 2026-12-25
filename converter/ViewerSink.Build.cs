@@ -61,6 +61,7 @@ internal sealed partial class ViewerSink
         replay.State = BuildState(replay.Kills);
         replay.Stats = BuildStats(replay.Kills);
         replay.Blinds = BuildBlinds();
+        replay.Reveals = BuildReveals();
         replay.Projectiles = BuildProjectiles();
 
         foreach (var (t, revived, reviver) in _revives)

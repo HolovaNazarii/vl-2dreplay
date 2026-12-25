@@ -103,6 +103,7 @@ internal sealed partial class ViewerSink
     {
         var t = r.TimeSeconds;
         OnShapeRpc(r);
+        OnRevealRpc(r);
         switch (r.FunctionName)
         {
             case "ClientRoundStart":

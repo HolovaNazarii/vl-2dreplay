@@ -115,11 +115,21 @@ function titleCase(s) {
   return s === s.toUpperCase() && s.length > 3 ? s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : s;
 }
 
+// The site allows reading pixels (walls, video clips) only when asked; `?cors` keeps such copies apart from older ones in the browser's cache.
+function loadImage(url, done) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => done?.(img);
+  img.onerror = () => { img.onerror = null; img.removeAttribute('crossorigin'); img.src = url; };
+  img.src = `${url}?cors`;
+  return img;
+}
+
 const images = new Map();
 function image(url) {
   if (!url) return null;
   let img = images.get(url);
-  if (!img) { img = new Image(); img.src = url; images.set(url, img); }
+  if (!img) { img = loadImage(url); images.set(url, img); }
   return img.complete && img.naturalWidth ? img : null;
 }
 
@@ -250,7 +260,7 @@ function unpackTrack(arr) {
 function onData(d) {
   const byId = new Map();
   const players = d.players.map((p) => {
-    const pl = { ...p, name: agentName(p.dev), track: unpackTrack(d.tracks[p.id]), deaths: [], revives: [], blinds: [], state: d.state?.[p.id] || {} };
+    const pl = { ...p, name: agentName(p.dev), track: unpackTrack(d.tracks[p.id]), deaths: [], revives: [], blinds: [], found: [], state: d.state?.[p.id] || {} };
     // Charges by in-game key; Reyna's Dismiss uses the same souls as Devour.
     pl.charges = {};
     for (const slot of ['4', 'Q', 'E']) pl.charges[abilityKey(p.dev, slot)] = pl.state[slot];
@@ -260,6 +270,10 @@ function onData(d) {
     return pl;
   });
   for (const [t, end, ps, kind] of d.blinds || []) byId.get(ps)?.blinds.push({ t, end, kind });
+  for (const [t, end, ps, kind, dev, slot, who] of d.reveals || []) {
+    const p = byId.get(ps), by = byId.get(who) ?? players.find((x) => x.dev === dev && x.team !== p?.team);
+    if (p && by) p.found.push({ t, end, kind, dev, by, key: slot && abilityKey(dev, slot) });
+  }
   const kills = d.kills.map((k) => ({ ...k, killer: byId.get(k.k), victim: byId.get(k.v) }));
   for (const k of kills) k.victim?.deaths.push(k);
   for (const [t, revived] of d.revives || []) byId.get(revived)?.revives.push(t);
@@ -351,9 +365,11 @@ function applyMap() {
   S.mapInfo = mapInfoFor(S.data.map);
   S.mapImg = null;
   if (S.mapInfo?.displayIcon) {
-    const img = new Image();
-    img.onload = () => { S.mapImg = img; };
-    img.src = S.mapInfo.displayIcon;
+    const info = S.mapInfo;
+    loadImage(info.displayIcon, (img) => {
+      readWalls(img, info.displayIcon);
+      if (S.mapInfo === info) S.mapImg = img;
+    });
   }
   $('mapStatus').textContent = S.mapInfo ? '' : L('Координати мапи невідомі — показую без підкладки');
 }
@@ -839,6 +855,7 @@ function draw() {
   }
 
   // players
+  const smokes = $('showVision').checked ? smokesAt(t, r) : [];
   for (const p of S.data.players) {
     const life = lifeAt(p, t);
     if (!life.alive) continue;
@@ -852,13 +869,7 @@ function draw() {
     ctx.globalAlpha = stale ? 0.35 : 1;
     // view direction
     const blind = blindAt(p, t);
-    if ($('showVision').checked && !blind) {
-      const far = unitsToPx(2600);
-      const g = ctx.createRadialGradient(x, y, 0, x, y, far);
-      g.addColorStop(0, hexA(col, 0.28)); g.addColorStop(1, hexA(col, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, far, ang - 0.6, ang + 0.6); ctx.closePath(); ctx.fill();
-    }
+    if ($('showVision').checked && !blind) drawView(pos, col, smokes);
     const near = blind?.kind === 'near';
     dropPath(x, y, R, ang);
     ctx.fillStyle = !blind ? col : near ? '#7b4fc0' : '#fff'; ctx.fill();
@@ -871,11 +882,14 @@ function draw() {
       drawCountdown(x, y, R + 9, left, blind.end - blind.t, near ? '#a77bf0' : '#fff', 2.5);
       drawBlindBadge(x - R, y + R, near);
     }
+    const found = $('showUtil').checked ? foundAt(p, t) : [];
+    for (const q of found) if (q.kind === 'reveal') drawFoundLine(q, [x, y], t);
+    if (found.length) drawFound(found, x, y, R);
     const isMe = p.subject && p.subject === S.me;
     if (sp.carrier === p) { ctx.fillStyle = '#ff5252'; ctx.beginPath(); ctx.arc(x + R * 0.8, y + R * 0.8, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke(); }
     plates.push({ p, x, y: y - R - (showNames ? 20 : 14), col, hp: healthAt(p, t), gun: gunIcon(p, valueAt(p.state.gun, t))?.icon, alpha: ctx.globalAlpha });
     ctx.globalAlpha = 1;
-    S.hits.push({ x, y, r: R + 2, p, text: `${p.name}${isMe ? ` (${L('ти')})` : ''}${blind ? ` · ${L(blind.kind === 'near' ? 'обмежений зір' : 'засліплений')}` : ''}${stale ? ` · ${L('немає даних')}` : ''}` });
+    S.hits.push({ x, y, r: R + 2, p, text: `${p.name}${isMe ? ` (${L('ти')})` : ''}${blind ? ` · ${L(blind.kind === 'near' ? 'обмежений зір' : 'засліплений')}` : ''}${found.map((q) => ` · ${L(q.kind === 'reveal' ? 'виявлений: {}' : 'здібності вимкнено: {}', q.key ? abilityInfo(q.dev, q.key).name : agentName(q.dev))}`).join('')}${stale ? ` · ${L('немає даних')}` : ''}` });
   }
 
   // abilities just used, lined up next to whoever used them
@@ -905,6 +919,7 @@ function draw() {
     label(`−${n}`, x - 32, y, head ? '#ffd54a' : '#ff7b7b', 13);
     ctx.globalAlpha = 1;
   }
+  drawSketch();
   if (k > 1.05) shadeEdges(width, height);
 }
 
@@ -967,6 +982,7 @@ function frame(now) {
     moveCamera(dt);
   }
   draw();
+  clipFrame();
   requestAnimationFrame(frame);
 }
 
@@ -1013,7 +1029,7 @@ $('followBtn').onclick = () => { follow(null); $('followBtn').blur(); };
 // pan & zoom
 let drag = null;
 const hitAt = (mx, my, hits) => hits.map((h) => [Math.hypot(h.x - mx, h.y - my), h]).filter(([d, h]) => d <= h.r).sort((a, b) => a[0] - b[0])[0]?.[1];
-canvas.addEventListener('mousedown', (e) => { drag = { x: e.clientX, y: e.clientY, ox: S.view.ox, oy: S.view.oy }; canvas.classList.add('dragging'); });
+canvas.addEventListener('mousedown', (e) => { if (e.button === 2) return; drag = { x: e.clientX, y: e.clientY, ox: S.view.ox, oy: S.view.oy }; canvas.classList.add('dragging'); });
 window.addEventListener('mouseup', (e) => {
   if (drag && !drag.moved) {   // a click, not a drag
     const rect = canvas.getBoundingClientRect(), hit = hitAt(e.clientX - rect.left, e.clientY - rect.top, S.hits.filter((h) => h.p));

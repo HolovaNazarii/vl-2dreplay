@@ -105,7 +105,7 @@ function abilitiesTab(box) {
 }
 
 // ---------- window ----------
-const STAT_TABS = [['Гравці', playersTab], ['Раунди', roundsTab], ['Дуелі', duelsTab], ['Здібності', abilitiesTab], ['Карта', heatTab]];
+const STAT_TABS = [['Гравці', playersTab], ['Раунди', roundsTab], ['Дуелі', duelsTab], ['Здібності', abilitiesTab], ['Карта', heatTab], ['Прогрес', careerTab]];
 let statTab = 0;
 
 function buildStats() {

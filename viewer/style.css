@@ -184,3 +184,43 @@ code { background: var(--panel2); padding: 0 4px; border-radius: 3px; }
 #stats .filters select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); }
 #stats canvas { display: block; width: min(640px, 100%, calc(94vh - 150px)); margin: 0 auto 8px; border-radius: 8px; background: var(--bg); }
 #stats canvas + .hint { margin: 0; text-align: center; }
+
+/* progress over all matches */
+#stats h3 { margin: 18px 0 6px; font-size: 14px; }
+#stats .tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+#stats .tiles div { flex: 1 1 110px; padding: 8px 12px; border-radius: 8px; background: var(--panel2); display: flex; flex-direction: column; }
+#stats .tiles small, #stats .tiles span { color: var(--muted); font-size: 11px; }
+#stats .tiles b { font-size: 20px; font-weight: 600; }
+#stats .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 0 24px; align-items: start; }
+#stats .cols td, #stats .cols th { padding-inline: 7px; }
+#stats .trend { position: relative; }
+#stats .trend svg { display: block; width: 100%; cursor: pointer; }
+#stats .trend text { fill: var(--muted); font: 11px var(--font); }
+#stats .trend .grid { stroke: var(--line); }
+#stats .trend .avg { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+#stats .trend .line { fill: none; stroke: var(--blue); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+#stats .trend .hair { stroke: var(--muted); }
+#stats .trend .dot { fill: var(--panel); stroke: var(--blue); stroke-width: 2; }
+#stats .trend .dot.won { fill: var(--blue); }
+#stats .trend .tip { position: absolute; top: 0; display: flex; flex-direction: column; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: rgba(11,17,24,.95); font-size: 12px; white-space: nowrap; pointer-events: none; }
+#stats .trend .tip b { font-size: 15px; }
+#stats .trend .tip span { color: var(--muted); }
+#stats .moments { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+#stats .moments button { display: grid; grid-template-columns: 34px 1fr; padding: 6px 8px; border-radius: 8px; background: var(--panel2); text-align: left; }
+#stats .moments button:hover { background: var(--line); }
+#stats .moments .face { grid-row: span 2; width: 28px; height: 28px; align-self: center; }
+#stats .moments small { color: var(--muted); }
+#stats .tiles { min-width: min(1060px, 90vw); }
+
+/* clips, drawing, keys */
+#transport #clipBtn { width: auto; min-width: 32px; padding: 0 8px; color: #ff5252; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#transport #clipBtn.on { background: #ff5252; color: #fff; }
+#transport #clipBtn.on:hover { background: #d83f3f; }
+#clearBtn { padding: 3px 12px; border-radius: 12px; background: #ffe14a; color: #111; font-weight: 600; font-size: 12px; pointer-events: auto; }
+#helpBtn { position: absolute; left: 10px; top: 118px; padding: 3px 10px; border-radius: 6px; color: var(--muted); font-size: 12px; z-index: 2; }
+#helpBtn:hover { background: var(--panel2); color: var(--text); }
+#help { padding: 14px 22px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); }
+#help::backdrop { background: rgba(5,9,14,.7); }
+#helpBody { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; align-items: center; }
+#helpBody h3 { grid-column: span 2; margin: 0 0 4px; font-size: 16px; }
+#helpBody kbd { justify-self: start; padding: 2px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel2); font: 600 12px var(--font); }

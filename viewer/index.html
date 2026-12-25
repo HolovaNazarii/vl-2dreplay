@@ -12,11 +12,13 @@
   <main id="canvasWrap">
     <canvas id="map"></canvas>
     <button id="menuBtn" title="Список реплеїв"><span id="matchTitle">Вибери реплей</span> ▾</button>
-    <button id="statsBtn" title="Гравці, раунди, дуелі, здібності та карта вбивств">Статистика</button>
+    <button id="statsBtn" title="Гравці, раунди, дуелі, здібності, карта вбивств і прогрес за всіма матчами">Статистика</button>
     <button id="langBtn"></button>
+    <button id="helpBtn">Клавіші</button>
     <div id="clock"></div>
     <div id="notes">
       <button id="followBtn" title="Відпустити камеру (Esc)" hidden></button>
+      <button id="clearBtn" title="Стерти малюнок (C)" hidden>Стерти малюнок ✕</button>
       <div id="roundCard" hidden></div>
     </div>
     <div id="hud">
@@ -50,6 +52,7 @@
         <div id="marks"></div>
         <input id="seek" type="range" min="0" max="1000" value="0" step="1">
       </div>
+      <button id="clipBtn" title="Записати кліп у відеофайл (V)">●</button>
       <select id="speed" title="Швидкість">
         <option value="0.5">0.5x</option>
         <option value="1" selected>1x</option>
@@ -69,6 +72,7 @@
       Перетягни сюди файл з папки <code>data</code> або натисни, щоб вибрати
     </label>
   </aside>
+  <dialog id="help"><div id="helpBody"></div></dialog>
   <dialog id="stats">
     <header><nav id="statsTabs"></nav><button id="statsClose" title="Закрити">✕</button></header>
     <div id="statsBody"></div>
@@ -80,8 +84,11 @@
 <script src="rounds.js"></script>
 <script src="ranges.js"></script>
 <script src="shapes.js"></script>
+<script src="sight.js"></script>
 <script src="viewer.js"></script>
 <script src="heat.js"></script>
+<script src="career.js"></script>
+<script src="tools.js"></script>
 <script src="stats.js"></script>
 <script src="../data/names.js"></script>
 <script src="../data/index.js" onerror="vrfIndexMissing()"></script>

@@ -103,4 +103,5 @@ internal sealed class ConvertedReplay
     public JsonObject State = new();
     public JsonObject Stats = new();
     public JsonArray Blinds = new();
+    public JsonArray Reveals = new();
 }
