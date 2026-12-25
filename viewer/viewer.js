@@ -1084,4 +1084,5 @@ new ResizeObserver(() => { resize(); if (S.data) resetView(); }).observe($('canv
 resize();
 resetView();
 loadApi();
-requestAnimationFrame(frame);
+// Only when every script is there: over the network tools.js can come later than the first frame.
+document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(frame));
